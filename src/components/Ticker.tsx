@@ -1,54 +1,37 @@
-import { motion } from 'framer-motion'
 import type { WinEvent } from '@/hooks/aggregate'
 import { Link, paths } from '@/lib/router'
 import { ordinal, timeAgo, usd } from '@/lib/format'
-import { Avatar } from './ui'
 
 function Item({ w }: { w: WinEvent }) {
   return (
-    <motion.div whileHover={{ y: -3, scale: 1.03 }} whileTap={{ scale: 0.98 }} transition={{ type: 'spring', stiffness: 420, damping: 18 }} className="shrink-0">
-      <Link
-        to={paths.bounty(w.bountyId)}
-        className="flex min-h-[56px] items-center gap-3 rounded-2xl border border-white/10 bg-panel py-2 pl-2 pr-4 hover:border-lime/50"
-      >
-        <Avatar seed={w.maker} label={w.makerLabel} size={36} />
-        <span className="min-w-0">
-          <span className="flex items-baseline gap-2">
-            <b className="max-w-[9rem] truncate text-sm">{w.makerLabel}</b>
-            <span className="score-num text-lg text-lime">{usd(w.amount)}</span>
-          </span>
-          <span className="block max-w-[15rem] truncate text-xs text-mute">
-            {ordinal(w.rank)} place · {w.title} · {timeAgo(w.at)}
-          </span>
-        </span>
-      </Link>
-    </motion.div>
+    <Link to={paths.bounty(w.bountyId)} className="group flex shrink-0 items-baseline gap-2 whitespace-nowrap py-3 text-[13px]">
+      <span className="font-medium">{w.makerLabel}</span>
+      <span className="fig tnum text-lime">{usd(w.amount)}</span>
+      <span className="max-w-[18rem] truncate text-mute group-hover:text-white">
+        {ordinal(w.rank)} · {w.title}
+      </span>
+      <span className="text-xs text-mute/70">{timeAgo(w.at)}</span>
+      <span className="ml-6 h-3 w-px bg-edge" aria-hidden />
+    </Link>
   )
 }
 
-/** Recent payouts, newest first. Pauses on hover. */
+/** Recent payouts: maker, amount, place and bounty. Pauses on hover. */
 export function Ticker({ wins }: { wins: WinEvent[] }) {
   if (wins.length === 0) return null
   const items = wins.slice(0, 16)
+  const row = (k: string) => items.map((w) => <Item key={w.key + k} w={w} />)
   return (
-    <section aria-label="Recent payouts" className="relative border-y border-white/10 bg-black/30 py-4">
-      <div className="mx-auto mb-3 flex max-w-7xl items-center gap-2 px-4 sm:px-6">
-        <span className="h-2 w-2 animate-pulseDot rounded-full bg-lime" />
-        <h2 className="font-display text-sm font-bold uppercase tracking-[0.18em] text-white">Recent payouts</h2>
-        <span className="text-xs text-mute">Latest finished bounties, top places first</span>
-      </div>
-      <div className="overflow-hidden">
-        <div className="flex w-max animate-marquee gap-3 hover:[animation-play-state:paused]">
-          {items.map((w) => (
-            <Item key={`a-${w.key}`} w={w} />
-          ))}
-          {items.map((w) => (
-            <Item key={`b-${w.key}`} w={w} />
-          ))}
+    <section aria-label="Recent payouts" className="relative flex items-center border-y border-edge bg-panel/50">
+      <span className="z-10 shrink-0 bg-ink px-4 py-3 text-xs font-medium text-mute sm:px-6">Recent payouts</span>
+      <div className="relative min-w-0 flex-1 overflow-hidden">
+        <div className="flex w-max animate-marquee gap-6 hover:[animation-play-state:paused]">
+          {row('a')}
+          {row('b')}
         </div>
+        <div className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-ink/80 to-transparent" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-ink/80 to-transparent" />
       </div>
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-ink to-transparent" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-ink to-transparent" />
     </section>
   )
 }

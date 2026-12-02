@@ -3,15 +3,15 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { X, type LucideIcon } from 'lucide-react'
 import clsx from 'clsx'
 
-type Variant = 'lime' | 'pink' | 'violet' | 'ghost' | 'outline' | 'danger'
+type Variant = 'lime' | 'ghost' | 'outline' | 'danger' | 'pink' | 'violet'
 
 const VARIANTS: Record<Variant, string> = {
-  lime: 'bg-lime text-ink',
-  pink: 'bg-pink text-white',
-  violet: 'bg-violet text-white',
-  ghost: 'bg-white/5 text-white hover:bg-white/10 !shadow-none',
-  outline: 'border border-white/20 text-white hover:bg-white/5 !shadow-none',
-  danger: 'bg-red-500/90 text-white',
+  lime: 'bg-lime text-ink hover:brightness-95',
+  ghost: 'bg-white/[0.06] text-white hover:bg-white/[0.1]',
+  outline: 'border border-edge text-white hover:bg-white/[0.05] hover:border-white/20',
+  danger: 'border border-pink/40 text-pink hover:bg-pink/10',
+  pink: 'border border-edge text-white hover:bg-white/[0.05]',
+  violet: 'border border-edge text-white hover:bg-white/[0.05]',
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -22,47 +22,38 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function Button({ variant = 'lime', size = 'md', icon: Icon, loading, className, children, disabled, ...rest }: ButtonProps) {
-  const sizes = { sm: 'h-9 px-4 text-sm', md: 'h-11 px-5 text-[15px]', lg: 'h-14 px-8 text-lg' }
+  const sizes = {
+    sm: 'h-11 px-3 text-[13px] sm:h-8',
+    md: 'h-11 px-4 text-sm sm:h-10',
+    lg: 'h-12 px-5 text-sm sm:h-11',
+  }
   return (
     <button
       {...rest}
       disabled={disabled || loading}
       className={clsx(
-        'chunky inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl font-display font-bold tracking-tight disabled:cursor-not-allowed disabled:opacity-50',
-        size === 'sm' && '!min-h-9',
+        'btn inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium disabled:cursor-not-allowed disabled:opacity-45',
         VARIANTS[variant],
         sizes[size],
         className,
       )}
     >
-      {loading ? <Spinner /> : Icon ? <Icon size={size === 'lg' ? 20 : 17} strokeWidth={2.5} /> : null}
+      {loading ? <Spinner /> : Icon ? <Icon size={15} strokeWidth={2} /> : null}
       {children}
     </button>
   )
 }
 
 export function Spinner({ className }: { className?: string }) {
-  return (
-    <span
-      className={clsx('inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent', className)}
-      aria-hidden
-    />
-  )
+  return <span className={clsx('inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent', className)} aria-hidden />
 }
 
 export function Skeleton({ className }: { className?: string }) {
   return <div className={clsx('skeleton', className)} aria-hidden />
 }
 
-export function Chip({ children, className, color }: { children: ReactNode; className?: string; color?: string }) {
-  return (
-    <span
-      className={clsx('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wider', className)}
-      style={color ? { background: color, color: '#0A0910' } : undefined}
-    >
-      {children}
-    </span>
-  )
+export function Chip({ children, className }: { children: ReactNode; className?: string; color?: string }) {
+  return <span className={clsx('inline-flex items-center gap-1 rounded-md border border-edge px-1.5 py-0.5 text-xs text-white/80', className)}>{children}</span>
 }
 
 function hue(s: string): number {
@@ -71,18 +62,13 @@ function hue(s: string): number {
   return h
 }
 
-export function Avatar({ seed, label, size = 36 }: { seed: string; label?: string; size?: number }) {
+export function Avatar({ seed, label, size = 28 }: { seed: string; label?: string; size?: number }) {
   const h = hue(seed.toLowerCase())
   const text = (label ?? seed).replace(/^@|^0x/, '').slice(0, 2).toUpperCase()
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-full font-display font-bold text-ink"
-      style={{
-        width: size,
-        height: size,
-        fontSize: size * 0.38,
-        background: `linear-gradient(135deg, hsl(${h} 95% 68%), hsl(${(h + 60) % 360} 90% 58%))`,
-      }}
+      className="inline-flex shrink-0 items-center justify-center rounded-full font-medium text-white/85"
+      style={{ width: size, height: size, fontSize: Math.max(10, size * 0.38), background: `hsl(${h} 22% 26%)` }}
       aria-hidden
     >
       {text}
@@ -90,35 +76,23 @@ export function Avatar({ seed, label, size = 36 }: { seed: string; label?: strin
   )
 }
 
-export function EmptyState({
-  icon: Icon,
-  title,
-  body,
-  action,
-}: {
-  icon: LucideIcon
-  title: string
-  body: string
-  action?: ReactNode
-}) {
+/** One line and one action. */
+export function EmptyState({ icon: Icon, title, action }: { icon?: LucideIcon; title: string; body?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-3xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-12 text-center">
-      <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5 text-lime">
-        <Icon size={26} />
-      </span>
-      <h3 className="font-display text-xl font-bold">{title}</h3>
-      <p className="mt-1 max-w-sm text-sm text-mute">{body}</p>
-      {action ? <div className="mt-5">{action}</div> : null}
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-edge px-6 py-10 text-center">
+      {Icon ? <Icon size={18} className="text-mute" /> : null}
+      <p className="text-sm text-white/80">{title}</p>
+      {action}
     </div>
   )
 }
 
 export function SectionHeader({ title, sub, action }: { title: string; sub?: string; action?: ReactNode }) {
   return (
-    <div className="mb-5 flex items-end justify-between gap-4">
-      <div>
-        <h2 className="font-display text-2xl font-bold sm:text-3xl">{title}</h2>
-        {sub ? <p className="mt-1 text-sm text-mute">{sub}</p> : null}
+    <div className="mb-4 flex items-end justify-between gap-4">
+      <div className="min-w-0">
+        <h2 className="t-section">{title}</h2>
+        {sub ? <p className="mt-0.5 text-[13px] text-mute">{sub}</p> : null}
       </div>
       {action}
     </div>
@@ -136,10 +110,11 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
     <AnimatePresence>
       {open ? (
         <motion.div
-          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/70 sm:items-center sm:p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={{ duration: 0.12 }}
           onClick={onClose}
         >
           <motion.div
@@ -147,20 +122,16 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
             aria-modal="true"
             aria-label={title}
             onClick={(e) => e.stopPropagation()}
-            initial={{ y: 60, opacity: 0, scale: 0.97 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 40, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-            className="max-h-[92dvh] w-full overflow-y-auto rounded-t-[28px] border border-white/10 bg-panel p-6 shadow-2xl sm:max-w-md sm:rounded-[28px]"
+            initial={{ y: 16, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 8, opacity: 0 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            className="max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl border border-edge bg-panel p-5 sm:max-w-md sm:rounded-2xl"
           >
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="font-display text-xl font-bold">{title}</h3>
-              <button
-                onClick={onClose}
-                aria-label="Close"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-white/5 hover:bg-white/10"
-              >
-                <X size={18} />
+              <h3 className="t-section">{title}</h3>
+              <button onClick={onClose} aria-label="Close" className="btn -mr-2 flex h-10 w-10 items-center justify-center rounded-lg text-mute hover:bg-white/[0.06] hover:text-white">
+                <X size={16} />
               </button>
             </div>
             {children}
@@ -171,25 +142,15 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
   )
 }
 
-export function Field({
-  label,
-  hint,
-  error,
-  children,
-}: {
-  label: string
-  hint?: string
-  error?: string | null
-  children: ReactNode
-}) {
+export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string | null; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-bold text-white/90">{label}</span>
+      <span className="mb-1.5 block text-[13px] font-medium text-white/80">{label}</span>
       {children}
-      {error ? <span className="mt-1.5 block text-sm text-pink">{error}</span> : hint ? <span className="mt-1.5 block text-xs text-mute">{hint}</span> : null}
+      {error ? <span className="mt-1.5 block text-xs text-pink">{error}</span> : hint ? <span className="mt-1.5 block text-xs text-mute">{hint}</span> : null}
     </label>
   )
 }
 
 export const inputCls =
-  'w-full rounded-2xl border border-white/10 bg-ink/60 px-4 py-3 text-[15px] text-white placeholder:text-white/30 outline-none transition focus:border-lime/70 focus:ring-2 focus:ring-lime/20 min-h-[48px]'
+  'w-full min-h-[44px] rounded-lg border border-edge bg-panel px-3 py-2 text-sm text-white placeholder:text-white/30 outline-none transition-colors hover:border-white/20 focus:border-lime/60 sm:min-h-[40px]'
