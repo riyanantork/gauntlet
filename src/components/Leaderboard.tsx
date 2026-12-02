@@ -33,7 +33,7 @@ export function Leaderboard({
       <EmptyState
         icon={Medal}
         title="No scores yet"
-        body={entries.length > 0 ? 'Entries are in. The leaderboard fills in as the host publishes scores.' : 'Be the first on the board. Entries show up here the moment they land.'}
+        body={entries.length > 0 ? 'Entries are in. The leaderboard fills in as the host publishes scores.' : 'No entries to rank yet. Each one appears here when submitted and moves as the host posts scores.'}
       />
     )
   const shown = all ? scored : scored.slice(0, 10)

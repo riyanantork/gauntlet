@@ -106,6 +106,7 @@ export function RankRow({ bounty, rank, max }: { bounty: Bounty; rank: number; m
       <div className="shrink-0 text-right">
         <Prize amount={bounty.prize} size="md" className={top ? 'text-sun' : 'text-white'} />
         <div className="mt-1 text-xs text-mute">{bounty.entryCount} {bounty.entryCount === 1 ? 'entry' : 'entries'} · <span className="tnum">{usd(Math.round(bounty.prize / bounty.places))}</span> avg place</div>
+        <EscrowChip bounty={bounty} />
       </div>
     </motion.li>
   )

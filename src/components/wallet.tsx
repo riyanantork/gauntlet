@@ -56,7 +56,7 @@ function WalletModal({ open, reason, onClose }: { open: boolean; reason?: string
     setBusy(option.id)
     try {
       await connectAsync({ connector, chainId: CHAIN_ID })
-      toast.success('Wallet connected. Good luck out there.')
+      toast.success('Wallet connected.')
       onClose()
     } catch (e) {
       if (!isRejection(e)) toast.error(`Could not connect ${option.name}. Check the wallet and try again.`)

@@ -200,7 +200,7 @@ export default function CreateBounty() {
         <div className="space-y-6 rounded-3xl border border-white/10 bg-white/[0.03] p-5 sm:p-7">
           {step === 1 ? (
             <>
-              <Field label="Title" error={show(errors.title)} hint="Say what people will make. Short and specific wins.">
+              <Field label="Title" error={show(errors.title)} hint="Name the deliverable, for example the poster series for a jazz festival.">
                 <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder="Design a logo for a neighborhood bakery" className={inputCls} />
               </Field>
               <div>

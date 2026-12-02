@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { BadgeCheck, ChevronDown, ExternalLink, Search, Trophy } from 'lucide-react'
 import clsx from 'clsx'
-import { Prize } from '@/components/bits'
+import { EscrowChip, Prize } from '@/components/bits'
 import { Page } from '@/components/Layout'
 import { Avatar, EmptyState, Skeleton, inputCls } from '@/components/ui'
 import { useAppData } from '@/hooks/appDataContext'
@@ -32,6 +32,7 @@ function ResultCard({ bounty, index }: { bounty: Bounty; index: number }) {
             <span>Closed {fmtDate(bounty.deadline)}</span>
             <span>{bounty.entryCount} entries</span>
             {bounty.source === 'chain' ? <span className="inline-flex items-center gap-1 font-bold text-lime"><BadgeCheck size={13} /> Verified onchain</span> : null}
+            <EscrowChip bounty={bounty} />
           </div>
         </div>
         <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end sm:justify-start sm:gap-1">
@@ -76,7 +77,7 @@ function ResultCard({ bounty, index }: { bounty: Bounty; index: number }) {
 }
 
 export default function Results() {
-  const { finalized, wins, isLoading } = useAppData()
+  const { finalized, wins, isLoading, stats, bounties } = useAppData()
   const [cat, setCat] = useState<Category | 'All'>('All')
   const [q, setQ] = useState('')
 
@@ -86,8 +87,11 @@ export default function Results() {
   }, [finalized, cat, q])
 
   const top = useMemo(() => {
+    // Platform-level ranking: only payouts that came out of the escrow contract count.
+    const onchain = new Set(bounties.filter((b) => b.source === 'chain').map((b) => b.id))
     const m = new Map<string, { id: string; label: string; total: number; wins: number }>()
     for (const w of wins) {
+      if (!onchain.has(w.bountyId)) continue
       const k = w.maker.toLowerCase()
       const cur = m.get(k) ?? { id: w.maker, label: w.makerLabel, total: 0, wins: 0 }
       cur.total += w.amount
@@ -95,7 +99,7 @@ export default function Results() {
       m.set(k, cur)
     }
     return [...m.values()].sort((a, b) => b.total - a.total).slice(0, 5)
-  }, [wins])
+  }, [wins, bounties])
 
   return (
     <Page className="space-y-8">
@@ -104,9 +108,16 @@ export default function Results() {
         <p className="mt-2 max-w-xl text-mute">Every completed bounty with its final ranking and the exact amount paid to each place. Bounties funded through the contract link to the payout transaction.</p>
       </div>
 
+      {stats.completed > 0 ? (
+        <p className="rounded-2xl border border-lime/30 bg-lime/[0.07] px-4 py-3 text-sm text-white/85">
+          <b className="text-lime">Read from the escrow contract:</b> {stats.completed} completed {stats.completed === 1 ? 'bounty' : 'bounties'}, {usd(stats.paidOut, { cents: true })} paid to {stats.makersPaid} {stats.makersPaid === 1 ? 'maker' : 'makers'}.
+        </p>
+      ) : null}
+
       {top.length > 0 ? (
         <section>
-          <h2 className="mb-3 flex items-center gap-2 font-display text-2xl font-bold"><Trophy size={22} className="text-sun" /> Top earners</h2>
+          <h2 className="mb-1 flex items-center gap-2 font-display text-2xl font-bold"><Trophy size={22} className="text-sun" /> Top onchain earners</h2>
+          <p className="mb-3 text-sm text-mute">Ranked by USDC paid out by the escrow contract.</p>
           <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
             {top.map((t, i) => (
               <Link key={t.id} to={paths.profile(t.id)} className="flex min-w-[220px] items-center gap-3 rounded-3xl border border-white/10 bg-white/[0.04] p-4 hover:border-lime/40">

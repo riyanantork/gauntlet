@@ -72,7 +72,7 @@ export default function BountyDetail({ id }: { id: string }) {
   if (notFound || !bounty)
     return (
       <Page>
-        <EmptyState icon={FileSearch} title="We could not find that bounty" body="The link may be old or mistyped. Browse the live list to find something to win." action={<Button onClick={() => navigate(paths.browse)}>Browse bounties</Button>} />
+        <EmptyState icon={FileSearch} title="We could not find that bounty" body="No bounty matches this link. It may be mistyped, and the Browse page lists every bounty." action={<Button onClick={() => navigate(paths.browse)}>Browse bounties</Button>} />
       </Page>
     )
 
@@ -293,7 +293,7 @@ export default function BountyDetail({ id }: { id: string }) {
               <EmptyState
                 icon={Send}
                 title="No entries yet"
-                body={open ? 'Nobody has entered so far, which means the field is wide open. Send in your work and take the lead.' : 'This bounty closed without any entries.'}
+                body={open ? 'No entries yet. The first submission sets the benchmark everyone else is ranked against.' : 'This bounty closed without any entries.'}
                 action={open && !isHost ? <Button icon={Send} onClick={submit}>Submit entry</Button> : undefined}
               />
             ) : (

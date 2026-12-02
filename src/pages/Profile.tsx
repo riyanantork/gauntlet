@@ -4,7 +4,7 @@ import { ArrowRight, Check, Copy, ExternalLink, Flag, Gavel, Medal, Trophy, User
 import clsx from 'clsx'
 import { toast } from 'sonner'
 import { BountyCard } from '@/components/BountyCard'
-import { Prize } from '@/components/bits'
+import { EscrowChip, Prize } from '@/components/bits'
 import { StateChip, entryState } from '@/components/EntryCard'
 import { Page } from '@/components/Layout'
 import { Avatar, Button, EmptyState } from '@/components/ui'
@@ -85,7 +85,7 @@ export default function Profile({ id }: { id: string }) {
       </section>
 
       {!isLoading && !known && !isMe ? (
-        <EmptyState icon={UserX} title="Nothing on record yet" body="This maker has not hosted or entered a bounty yet. Once they do, it all shows up here for anyone to see." action={<Button onClick={() => navigate(paths.browse)}>Browse bounties</Button>} />
+        <EmptyState icon={UserX} title="Nothing on record yet" body="No hosted bounties, entries or wins are on record for this address yet." action={<Button onClick={() => navigate(paths.browse)}>Browse bounties</Button>} />
       ) : (
         <>
           <div className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1" role="tablist" aria-label="Profile sections">
@@ -102,20 +102,21 @@ export default function Profile({ id }: { id: string }) {
 
           {tab === 'won' ? (
             p.wins.length === 0 ? (
-              <EmptyState icon={Medal} title="No wins yet" body={isMe ? 'Your first win is one good entry away. Pick a bounty that fits your skills.' : 'No wins on record yet. Everyone starts at zero.'} action={<Button onClick={() => navigate(paths.browse)}>Find a bounty to win</Button>} />
+              <EmptyState icon={Medal} title="No wins yet" body={isMe ? 'Won bounties appear here with your final place and the USDC the contract paid out.' : 'No payouts have gone to this address yet.'} action={<Button onClick={() => navigate(paths.browse)}>Browse open bounties</Button>} />
             ) : (
               <ul className="space-y-3">
                 {p.wins.map(({ bounty, payout }) => (
                   <li key={bounty.id}>
-                    <Link to={paths.bounty(bounty.id)} className="flex items-center gap-4 rounded-3xl border border-white/10 bg-white/[0.03] p-4 hover:border-lime/40">
+                    <div className="relative flex items-center gap-4 rounded-3xl border border-white/10 bg-white/[0.03] p-4 hover:border-lime/40">
                       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sun font-display text-lg font-bold text-ink">{payout.rank}</span>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate font-bold">{bounty.title}</div>
+                        <Link to={paths.bounty(bounty.id)} className="block truncate font-bold after:absolute after:inset-0 after:content-['']">{bounty.title}</Link>
                         <div className="text-xs text-mute">{ordinal(payout.rank)} place · {bounty.category}</div>
+                        <EscrowChip bounty={bounty} />
                       </div>
                       <Prize amount={payout.amount} size="md" className="text-lime" />
                       <ArrowRight size={16} className="text-mute" />
-                    </Link>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -124,24 +125,25 @@ export default function Profile({ id }: { id: string }) {
 
           {tab === 'entered' ? (
             p.entered.length === 0 ? (
-              <EmptyState icon={Flag} title="No entries yet" body={isMe ? 'Enter a bounty and it will be tracked here with its live status.' : 'This maker has not entered a bounty yet.'} action={<Button onClick={() => navigate(paths.browse)}>Browse bounties</Button>} />
+              <EmptyState icon={Flag} title="No entries yet" body={isMe ? 'Every bounty you enter is listed here with its stage, your score and your rank.' : 'This address has not submitted an entry yet.'} action={<Button onClick={() => navigate(paths.browse)}>Browse bounties</Button>} />
             ) : (
               <ul className="space-y-3">
                 {p.entered.map(({ bounty, entry, rank, won }) => (
                   <li key={bounty.id}>
-                    <Link to={paths.bounty(bounty.id)} className="flex items-center gap-4 rounded-3xl border border-white/10 bg-white/[0.03] p-4 hover:border-lime/40">
+                    <div className="relative flex items-center gap-4 rounded-3xl border border-white/10 bg-white/[0.03] p-4 hover:border-lime/40">
                       <div className="min-w-0 flex-1">
-                        <div className="truncate font-bold">{bounty.title}</div>
+                        <Link to={paths.bounty(bounty.id)} className="block truncate font-bold after:absolute after:inset-0 after:content-['']">{bounty.title}</Link>
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-mute">
                           <StateChip state={entryState(entry, { finalized: phaseOf(bounty, now) === 'completed', won: !!won, judging: phaseOf(bounty, now) === 'judging' })} />
                           {rank && entry.score !== null ? <span>Rank {rank}</span> : null}
+                          <EscrowChip bounty={bounty} />
                         </div>
                       </div>
                       <div className="text-right">
                         <div className="score-num text-2xl">{scoreText(entry.score)}</div>
                         <div className="text-xs text-mute">{won ? usd(won.amount) : usd(bounty.prize) + ' pool'}</div>
                       </div>
-                    </Link>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -150,7 +152,7 @@ export default function Profile({ id }: { id: string }) {
 
           {tab === 'hosted' ? (
             p.hosted.length === 0 ? (
-              <EmptyState icon={Gavel} title="No bounties hosted" body={isMe ? 'Have a task worth a prize? Fund a pool and let makers compete for it.' : 'This wallet has not hosted a bounty yet.'} action={isMe ? <Button onClick={() => navigate(paths.create)}>Create a bounty</Button> : undefined} />
+              <EmptyState icon={Gavel} title="No bounties hosted" body={isMe ? 'Bounties you host are listed here with their escrow status and entries. Create one to lock your first pool.' : 'This address has not hosted a bounty yet.'} action={isMe ? <Button onClick={() => navigate(paths.create)}>Create a bounty</Button> : undefined} />
             ) : (
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {p.hosted.map((b, i) => (

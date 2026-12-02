@@ -135,7 +135,7 @@ export default function SubmitEntry({ id }: { id: string }) {
         toast.success('Entry submitted. It is in the list now.')
       } else {
         await escrow.submitEntry(bounty.id, encodeEntry(content), !!mine)
-        toast.success(mine ? 'Entry updated. Your score was reset for a fresh look.' : 'Entry submitted. Good luck!')
+        toast.success(mine ? 'Entry updated. Your score was reset for a fresh look.' : 'Entry submitted.')
       }
       navigate(paths.bounty(bounty.id))
     } catch (e) {

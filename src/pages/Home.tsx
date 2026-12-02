@@ -218,7 +218,7 @@ export default function Home() {
           {isLoading ? (
             <Loading n={3} variant="rows" />
           ) : ending.length === 0 ? (
-            <EmptyState icon={Timer} title="Nothing is about to close" body="No bounty has an open deadline right now." />
+            <EmptyState icon={Timer} title="Nothing is about to close" body="No bounty is inside a live deadline right now." />
           ) : (
             <div className="space-y-3">
               {ending.map((b, i) => <UrgentCard key={b.id} bounty={b} index={i} />)}
@@ -231,7 +231,7 @@ export default function Home() {
           {isLoading ? (
             <Loading n={5} variant="rows" />
           ) : biggest.length === 0 ? (
-            <EmptyState icon={Layers} title="No open pools to rank" body="Pools show up here the moment a bounty opens." />
+            <EmptyState icon={Layers} title="No open pools to rank" body="Open bounties are ranked here by prize as soon as one is accepting entries." />
           ) : (
             <ol className="space-y-2.5">
               {biggest.map((b, i) => <RankRow key={b.id} bounty={b} rank={i + 1} max={biggest[0].prize} />)}
@@ -240,7 +240,7 @@ export default function Home() {
         </section>
 
         <section>
-          <SectionHeader title="What happens to the money" sub="The same three steps for every bounty you create here." />
+          <SectionHeader title="What happens to the money" sub="How a prize moves from your wallet to the winners." />
           <div className="grid gap-4 md:grid-cols-3">
             {STEPS.map((s, i) => (
               <motion.div key={s.title} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 240, damping: 24, delay: i * 0.08 }} className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
