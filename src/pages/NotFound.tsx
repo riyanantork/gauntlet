@@ -6,7 +6,7 @@ import { navigate, paths } from '@/lib/router'
 export default function NotFound() {
   return (
     <Page>
-      <EmptyState icon={Compass} title="This page wandered off" body="The link may be old or mistyped. Head back to the arena." action={<Button onClick={() => navigate(paths.home)}>Back home</Button>} />
+      <EmptyState icon={Compass} title="No page at this address" body="The link may be old or mistyped. Try the bounty list or head back home." action={<Button onClick={() => navigate(paths.home)}>Back home</Button>} />
     </Page>
   )
 }

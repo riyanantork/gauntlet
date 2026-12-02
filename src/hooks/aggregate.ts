@@ -15,8 +15,11 @@ export interface WinEvent {
   at: number
 }
 
+/** Platform totals. Derived only from bounties stored in the escrow contract, never from the featured set. */
 export interface Stats {
-  totalPaid: number
+  hosted: number
+  escrowed: number
+  paidOut: number
   completed: number
   makersPaid: number
 }
@@ -59,11 +62,15 @@ export function useApp() {
         })
       }
     }
-    const makers = new Set(wins.map((w) => w.maker.toLowerCase()))
+    const chainBounties = bounties.filter((b) => b.source === 'chain')
+    const chainIds = new Set(chainBounties.map((b) => b.id))
+    const chainWins = wins.filter((w) => chainIds.has(w.bountyId))
     const stats: Stats = {
-      totalPaid: wins.reduce((s, w) => s + w.amount, 0),
-      completed: finalized.length,
-      makersPaid: makers.size,
+      hosted: chainBounties.length,
+      escrowed: chainBounties.filter((b) => b.status === 'open' || b.status === 'judging').reduce((sum, b) => sum + b.prize, 0),
+      paidOut: chainWins.reduce((sum, w) => sum + w.amount, 0),
+      completed: chainBounties.filter((b) => b.status === 'finalized').length,
+      makersPaid: new Set(chainWins.map((w) => w.maker.toLowerCase())).size,
     }
 
     const profile = (id: string): ProfileData => {

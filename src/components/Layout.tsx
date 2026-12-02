@@ -80,7 +80,7 @@ export function Footer() {
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-3">
         <div>
           <Logo />
-          <p className="mt-3 max-w-xs text-sm text-mute">Open competitions with real prizes. Pools are funded up front and paid out onchain.</p>
+          <p className="mt-3 max-w-xs text-sm text-mute">Open bounty competitions paid in USDC on Arc Testnet. Prize pools sit in an escrow contract until results are published.</p>
         </div>
         <div className="text-sm">
           <h4 className="mb-2 font-display font-bold">Explore</h4>
@@ -92,9 +92,9 @@ export function Footer() {
           </ul>
         </div>
         <div className="text-sm">
-          <h4 className="mb-2 font-display font-bold">Trust, in the open</h4>
+          <h4 className="mb-2 font-display font-bold">The numbers behind a pool</h4>
           <p className="text-mute">
-            Platform fee: <b className="text-white">{(fee / 100).toFixed(fee % 100 ? 2 : 0)}%</b> of the prize pool, shown before you fund. All amounts are USDC on Arc Testnet.
+            Platform fee: <b className="text-white">{(fee / 100).toFixed(fee % 100 ? 2 : 0)}%</b> of the prize pool, shown before you fund. Every amount is USDC on Arc Testnet.
           </p>
           <a href={addrUrl(ESCROW_ADDRESS)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 font-bold text-lime hover:underline">
             Read the escrow contract <ExternalLink size={13} />

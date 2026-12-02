@@ -1,40 +1,54 @@
 import { motion } from 'framer-motion'
-import { Trophy } from 'lucide-react'
 import type { WinEvent } from '@/hooks/aggregate'
 import { Link, paths } from '@/lib/router'
-import { usd, timeAgo } from '@/lib/format'
+import { ordinal, timeAgo, usd } from '@/lib/format'
 import { Avatar } from './ui'
 
-export function Ticker({ wins }: { wins: WinEvent[] }) {
-  if (wins.length === 0) return null
-  const items = wins.slice(0, 14)
-  const row = (suffix: string) =>
-    items.map((w) => (
-      <motion.div key={w.key + suffix} whileHover={{ scale: 1.05, y: -2 }} whileTap={{ scale: 0.97 }} transition={{ type: 'spring', stiffness: 400, damping: 18 }} className="shrink-0">
+function Item({ w }: { w: WinEvent }) {
+  return (
+    <motion.div whileHover={{ y: -3, scale: 1.03 }} whileTap={{ scale: 0.98 }} transition={{ type: 'spring', stiffness: 420, damping: 18 }} className="shrink-0">
       <Link
         to={paths.bounty(w.bountyId)}
-        className="flex min-h-[44px] items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] py-1.5 pl-1.5 pr-4 text-sm hover:border-lime/40"
+        className="flex min-h-[56px] items-center gap-3 rounded-2xl border border-white/10 bg-panel py-2 pl-2 pr-4 hover:border-lime/50"
       >
-        <Avatar seed={w.maker} label={w.makerLabel} size={28} />
-        <span className="font-bold">{w.makerLabel}</span>
-        <span className="text-mute">won</span>
-        <span className="score-num text-lime">{usd(w.amount)}</span>
-        <span className="hidden text-mute md:inline">· {w.title.length > 34 ? w.title.slice(0, 34) + '…' : w.title}</span>
-        <span className="text-xs text-mute">{timeAgo(w.at)}</span>
+        <Avatar seed={w.maker} label={w.makerLabel} size={36} />
+        <span className="min-w-0">
+          <span className="flex items-baseline gap-2">
+            <b className="max-w-[9rem] truncate text-sm">{w.makerLabel}</b>
+            <span className="score-num text-lg text-lime">{usd(w.amount)}</span>
+          </span>
+          <span className="block max-w-[15rem] truncate text-xs text-mute">
+            {ordinal(w.rank)} place · {w.title} · {timeAgo(w.at)}
+          </span>
+        </span>
       </Link>
-      </motion.div>
-    ))
+    </motion.div>
+  )
+}
+
+/** Recent payouts, newest first. Pauses on hover. */
+export function Ticker({ wins }: { wins: WinEvent[] }) {
+  if (wins.length === 0) return null
+  const items = wins.slice(0, 16)
   return (
-    <div className="relative overflow-hidden border-y border-white/10 bg-panel/60 py-3" aria-label="Recent winners">
-      <div className="mx-auto mb-2 flex max-w-7xl items-center gap-2 px-4 text-xs font-bold uppercase tracking-[0.18em] text-lime sm:px-6">
-        <Trophy size={13} /> Recent winners
+    <section aria-label="Recent payouts" className="relative border-y border-white/10 bg-black/30 py-4">
+      <div className="mx-auto mb-3 flex max-w-7xl items-center gap-2 px-4 sm:px-6">
+        <span className="h-2 w-2 animate-pulseDot rounded-full bg-lime" />
+        <h2 className="font-display text-sm font-bold uppercase tracking-[0.18em] text-white">Recent payouts</h2>
+        <span className="text-xs text-mute">Latest finished bounties, top places first</span>
       </div>
-      <div className="group flex w-max animate-marquee gap-3 hover:[animation-play-state:paused]">
-        {row('a')}
-        {row('b')}
+      <div className="overflow-hidden">
+        <div className="flex w-max animate-marquee gap-3 hover:[animation-play-state:paused]">
+          {items.map((w) => (
+            <Item key={`a-${w.key}`} w={w} />
+          ))}
+          {items.map((w) => (
+            <Item key={`b-${w.key}`} w={w} />
+          ))}
+        </div>
       </div>
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-ink to-transparent" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-ink to-transparent" />
-    </div>
+      <div className="pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-ink to-transparent" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-ink to-transparent" />
+    </section>
   )
 }

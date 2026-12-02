@@ -27,7 +27,7 @@ export default function HowItWorks() {
     <Page className="space-y-12">
       <header className="max-w-2xl">
         <h1 className="font-display text-4xl font-bold uppercase sm:text-6xl">How Gauntlet works</h1>
-        <p className="mt-3 text-lg text-white/75">Funded pools, hard deadlines, public scores and automatic payouts. Here is exactly what happens at each stage.</p>
+        <p className="mt-3 text-lg text-white/75">What gets locked, when entries close, how scores turn into payouts, and what happens if a host stops responding.</p>
       </header>
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -47,7 +47,7 @@ export default function HowItWorks() {
         <div className="rounded-3xl border border-lime/30 bg-lime/[0.07] p-6">
           <ShieldCheck size={28} className="text-lime" />
           <h2 className="mt-3 font-display text-2xl font-bold">Trust, in the open</h2>
-          <p className="mt-2 text-white/80">The escrow contract is public. Anyone can read it and check any pool or payout on the explorer.</p>
+          <p className="mt-2 text-white/80">The escrow contract is public. Anyone can read it and check a pool or a payout on the explorer.</p>
           <a href={addrUrl(ESCROW_ADDRESS)} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 font-bold text-lime hover:underline">
             View the escrow contract <ExternalLink size={14} />
           </a>

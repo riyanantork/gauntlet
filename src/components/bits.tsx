@@ -138,7 +138,9 @@ export function LifecycleStepper({ bounty }: { bounty: Bounty }) {
   )
 }
 
-/** Small trust chip for cards. */
+const CONTRACT_LABEL = 'View the escrow contract on the explorer'
+
+/** Small trust chip for cards. Links straight to the escrow contract. */
 export function EscrowChip({ bounty }: { bounty: Bounty }) {
   const now = useNow()
   const phase = phaseOf(bounty, now)
@@ -149,9 +151,20 @@ export function EscrowChip({ bounty }: { bounty: Bounty }) {
   else if (phase === 'refunded' || phase === 'cancelled') label = 'Returned to host'
   const Icon = phase === 'completed' ? Trophy : phase === 'refunded' || phase === 'cancelled' ? Undo2 : Lock
   return (
-    <span className={clsx('inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider', chain && phase !== 'completed' ? 'text-lime' : 'text-white/60')}>
+    <a
+      href={addrUrl(ESCROW_ADDRESS)}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${label}. ${CONTRACT_LABEL}`}
+      title={CONTRACT_LABEL}
+      className={clsx(
+        'relative z-10 -my-2.5 inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap py-2 text-[11px] font-bold uppercase tracking-wider hover:underline',
+        chain && phase !== 'completed' ? 'text-lime' : 'text-white/65 hover:text-white',
+      )}
+    >
       <Icon size={12} strokeWidth={2.8} /> {label}
-    </span>
+      <ExternalLink size={10} className="opacity-60" />
+    </a>
   )
 }
 
@@ -161,46 +174,48 @@ export function EscrowBadge({ bounty, large = false }: { bounty: Bounty; large?:
   const chain = bounty.source === 'chain'
   let Icon = chain ? ShieldCheck : Lock
   let title = chain ? 'Escrowed onchain' : 'Pool funded'
-  let sub = chain ? `${usd(bounty.prize)} USDC is locked in the escrow contract` : `${usd(bounty.prize)} USDC prize committed by the host`
-  let tone = chain ? 'border-lime/40 bg-lime/10 text-lime' : 'border-white/20 bg-white/5 text-white'
+  let sub = chain
+    ? `${usd(bounty.prize)} USDC is locked in the escrow contract`
+    : `${usd(bounty.prize)} USDC prize committed by the host. Bounties created on Gauntlet are held by the escrow contract.`
+  let tone = chain ? 'border-lime/40 bg-lime/10 text-lime hover:bg-lime/15' : 'border-white/20 bg-white/5 text-white hover:bg-white/10'
   if (phase === 'completed') {
     Icon = Trophy
     title = chain ? 'Paid out onchain' : 'Paid out'
     sub = chain ? 'The contract released the pool to the winners.' : 'Final payouts are listed in the table above.'
-    tone = 'border-white/30 bg-white/10 text-white'
+    tone = 'border-white/30 bg-white/10 text-white hover:bg-white/15'
   } else if (phase === 'refunded') {
     Icon = Undo2
     title = 'Returned to host'
     sub = 'No eligible entries, so the pool went back to the host.'
-    tone = 'border-white/15 bg-white/5 text-white/80'
+    tone = 'border-white/15 bg-white/5 text-white/80 hover:bg-white/10'
   } else if (phase === 'cancelled') {
     Icon = Ban
     title = 'Cancelled'
     sub = 'Cancelled before any entries. The pool was returned.'
-    tone = 'border-white/15 bg-white/5 text-white/80'
+    tone = 'border-white/15 bg-white/5 text-white/80 hover:bg-white/10'
   } else if (phase === 'judging') {
     Icon = Hourglass
     title = 'Locked while judging'
     sub = `${usd(bounty.prize)} USDC stays held until results are published`
-    tone = 'border-sun/40 bg-sun/10 text-sun'
+    tone = 'border-sun/40 bg-sun/10 text-sun hover:bg-sun/15'
   }
   return (
-    <div className={clsx('flex items-start gap-3 rounded-2xl border p-3.5', tone, large && 'p-4')}>
+    <a
+      href={addrUrl(ESCROW_ADDRESS)}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${title}. ${CONTRACT_LABEL}`}
+      className={clsx('group flex items-start gap-3 rounded-2xl border p-3.5 transition active:scale-[0.99]', tone, large && 'p-4')}
+    >
       <Icon size={large ? 26 : 22} className="mt-0.5 shrink-0" />
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <div className="font-display text-[15px] font-bold leading-tight">{title}</div>
         <p className="mt-0.5 text-[13px] leading-snug text-white/70">{sub}</p>
-        {chain ? (
-          <a href={addrUrl(ESCROW_ADDRESS)} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold underline-offset-2 hover:underline">
-            View escrow contract <ExternalLink size={12} />
-          </a>
-        ) : (
-          <Link to={paths.howItWorks} className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold underline-offset-2 hover:underline">
-            How pools are held
-          </Link>
-        )}
+        <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold underline-offset-2 group-hover:underline">
+          View escrow contract <ExternalLink size={12} />
+        </span>
       </div>
-    </div>
+    </a>
   )
 }
 

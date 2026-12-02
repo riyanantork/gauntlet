@@ -61,9 +61,8 @@ export function BountyCard({ bounty, index = 0 }: { bounty: Bounty; index?: numb
       whileTap={{ scale: 0.985 }}
       className="h-full"
     >
-      <Link
-        to={paths.bounty(bounty.id)}
-        className="group flex h-full flex-col overflow-hidden rounded-[26px] border border-white/10 bg-panel shadow-[0_8px_0_0_rgba(0,0,0,0.35)] transition-shadow hover:shadow-[0_14px_0_0_rgba(0,0,0,0.35)]"
+      <div
+        className="group relative flex h-full flex-col overflow-hidden rounded-[26px] border border-white/10 bg-panel shadow-[0_8px_0_0_rgba(0,0,0,0.35)] transition-shadow hover:shadow-[0_14px_0_0_rgba(0,0,0,0.35)]"
       >
         <div className="relative flex h-60 flex-col justify-between overflow-hidden p-4" style={{ background: `linear-gradient(135deg, ${cw.from}, ${cw.to})`, color: cw.ink }}>
           <PosterArt category={bounty.category} seed={bounty.id} />
@@ -91,7 +90,11 @@ export function BountyCard({ bounty, index = 0 }: { bounty: Bounty; index?: numb
           </div>
         </div>
         <div className="flex flex-1 flex-col p-4">
-          <h3 className="line-clamp-2 min-h-[2.6em] break-words font-display text-lg font-bold leading-tight">{bounty.title}</h3>
+          <h3 className="line-clamp-2 min-h-[2.6em] break-words font-display text-lg font-bold leading-tight">
+            <Link to={paths.bounty(bounty.id)} className="after:absolute after:inset-0 after:z-0 after:content-['']">
+              {bounty.title}
+            </Link>
+          </h3>
           <p className="mt-1 truncate text-xs text-mute">Hosted by {bounty.hostLabel}</p>
           <div className="mt-auto flex items-center justify-between gap-2 pt-4 text-[13px]">
             <span className="flex items-center gap-3 text-white/85">
@@ -107,7 +110,7 @@ export function BountyCard({ bounty, index = 0 }: { bounty: Bounty; index?: numb
             <EscrowChip bounty={bounty} />
           </div>
         </div>
-      </Link>
+      </div>
     </motion.div>
   )
 }

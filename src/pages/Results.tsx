@@ -101,7 +101,7 @@ export default function Results() {
     <Page className="space-y-8">
       <div>
         <h1 className="font-display text-4xl font-bold uppercase sm:text-6xl">Results archive</h1>
-        <p className="mt-2 max-w-xl text-mute">Every finished bounty, its final leaderboard and its payouts. Live results link to the explorer so anyone can check them.</p>
+        <p className="mt-2 max-w-xl text-mute">Every completed bounty with its final ranking and the exact amount paid to each place. Bounties funded through the contract link to the payout transaction.</p>
       </div>
 
       {top.length > 0 ? (
@@ -141,7 +141,7 @@ export default function Results() {
       {isLoading ? (
         <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28" />)}</div>
       ) : list.length === 0 ? (
-        <EmptyState icon={Trophy} title="No finished bounties here" body="Nothing has wrapped up in this category yet. Check back after the next deadline." />
+        <EmptyState icon={Trophy} title="No completed bounty in this view" body="Clear the search or pick another category to see finished results." />
       ) : (
         <div className="space-y-3">{list.map((b, i) => <ResultCard key={b.id} bounty={b} index={i} />)}</div>
       )}

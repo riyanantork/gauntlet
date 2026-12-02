@@ -175,7 +175,7 @@ export default function CreateBounty() {
         <ArrowLeft size={16} /> Back
       </Link>
       <h1 className="font-display text-4xl font-bold uppercase sm:text-6xl">Create a bounty</h1>
-      <p className="mt-2 max-w-xl text-mute">Describe the task, fund the pool, set the deadline. Your prize goes into escrow before anyone can enter.</p>
+      <p className="mt-2 max-w-xl text-mute">Write the brief, choose how many places get paid, and set a deadline. Publishing moves the prize into escrow before the first entry can arrive.</p>
 
       <ol className="my-6 flex gap-2" aria-label="Progress">
         {stepLabels.map((l, i) => {

@@ -84,7 +84,7 @@ export default function Browse() {
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-4xl font-bold uppercase sm:text-6xl">Browse bounties</h1>
-          <p className="mt-2 max-w-lg text-mute">Every pool is funded before it opens. Pick a task and go win it.</p>
+          <p className="mt-2 max-w-lg text-mute">Filter by stage and category. Each card shows the pool, paid places, entries so far and the time left.</p>
         </div>
         <Button icon={Plus} variant="pink" onClick={() => navigate(paths.create)} className="self-start sm:self-auto">
           Create a Bounty
@@ -157,8 +157,8 @@ export default function Browse() {
       ) : list.length === 0 ? (
         <EmptyState
           icon={SearchX}
-          title="No bounties match"
-          body="Try another stage or category, or clear your search. Or be the first to host one in this lane."
+          title="No bounty matches those filters"
+          body="Switch the stage or category, clear the search, or post the brief yourself."
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Button variant="outline" onClick={reset}>Clear filters</Button>
