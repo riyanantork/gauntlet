@@ -1,83 +1,100 @@
-import { ExternalLink, Lock } from 'lucide-react'
+import { ExternalLink, Lock, ShieldCheck, Trophy, Undo2, Ban, Hourglass, Check } from 'lucide-react'
+import { motion } from 'framer-motion'
 import clsx from 'clsx'
-import { useNow } from '@/hooks/data'
-import { ESCROW_ADDRESS, addrUrl, payoutAmounts, txUrl } from '@/lib/escrow'
-import { ordinal, remaining, usd } from '@/lib/format'
+import { useCountUp, useNow } from '@/hooks/data'
 import { PHASE_COPY, STAGES, phaseOf, type Phase } from '@/lib/lifecycle'
-import { Link, paths } from '@/lib/router'
+import { addrUrl, ESCROW_ADDRESS, payoutAmounts, txUrl } from '@/lib/escrow'
+import { ordinal, remaining, usd, countdownShort } from '@/lib/format'
 import type { Bounty, PayoutRecord } from '@/lib/types'
 import { Avatar } from './ui'
+import { Link, paths } from '@/lib/router'
 
-const PRIZE_SIZES = {
-  sm: 'text-base',
-  md: 'text-xl',
-  lg: 'text-2xl',
-  xl: 'text-4xl sm:text-5xl',
-} as const
-
-/** Prize amounts are the loudest figure on any screen. */
-export function Prize({ amount, size = 'md', className }: { amount: number; size?: keyof typeof PRIZE_SIZES; className?: string; count?: boolean }) {
-  return <span className={clsx('fig', PRIZE_SIZES[size], className)}>{usd(amount)}</span>
+/** Prize amounts as scoreboard numbers. */
+export function Prize({
+  amount,
+  size = 'md',
+  count = false,
+  className,
+}: {
+  amount: number
+  size?: 'sm' | 'md' | 'lg' | 'xl'
+  count?: boolean
+  className?: string
+}) {
+  const animated = useCountUp(amount)
+  const shown = count ? Math.round(animated) : amount
+  const text = shown.toLocaleString('en-US', { maximumFractionDigits: amount % 1 ? 2 : 0, minimumFractionDigits: amount % 1 ? 2 : 0 })
+  const sizes = { sm: 'text-xl', md: 'text-3xl', lg: 'text-5xl sm:text-6xl', xl: 'text-5xl sm:text-7xl lg:text-8xl' }
+  return (
+    <span className={clsx('score-num inline-flex items-baseline leading-none', sizes[size], className)}>
+      <span className="mr-0.5 opacity-70">$</span>
+      {text}
+    </span>
+  )
 }
 
-const pad = (n: number) => String(n).padStart(2, '0')
-
-/**
- * Every countdown in the app renders from the bounty's own deadline and the shared one second clock,
- * so two views of the same bounty always agree.
- */
+/** Live countdown. `boxes` is the big detail-page scoreboard; `tiles` is the compact card version. */
 export function Countdown({
   deadline,
   variant = 'inline',
   className,
 }: {
   deadline: number
-  variant?: 'inline' | 'block' | 'tiles' | 'boxes'
+  variant?: 'inline' | 'boxes' | 'tiles'
   className?: string
 }) {
   const now = useNow()
   const r = remaining(deadline, now)
-  const tone = r.over ? 'text-mute' : r.total < 3_600_000 ? 'text-pink' : r.total < 86_400_000 ? 'text-sun' : 'text-white'
-  if (r.over) return <span className={clsx('fig text-mute', className)}>Closed</span>
-  if (variant === 'inline') {
+  const urgent = !r.over && r.total < 24 * 3_600_000
+  const critical = !r.over && r.total < 3_600_000
+  if (variant === 'boxes' || variant === 'tiles') {
+    const all: [number, string][] = [
+      [r.d, 'days'],
+      [r.h, 'hrs'],
+      [r.m, 'min'],
+      [r.s, 'sec'],
+    ]
+    const cells = variant === 'tiles' && r.d === 0 ? all.slice(1) : all
+    const big = variant === 'boxes'
     return (
-      <span className={clsx('fig tnum', tone, className)} aria-label="Time left">
-        {r.d > 0 ? `${r.d}d ` : ''}
-        {pad(r.h)}h {pad(r.m)}m {pad(r.s)}s
-      </span>
+      <div className={clsx('flex gap-1.5', big && 'gap-2', className)} role="timer" aria-label={r.over ? 'Closed' : countdownShort(deadline, now)}>
+        {cells.map(([n, label]) => (
+          <div
+            key={label}
+            className={clsx(
+              'flex flex-1 flex-col items-center rounded-xl border',
+              big ? 'min-w-0 rounded-2xl px-2 py-3' : 'min-w-[44px] px-1.5 py-1.5',
+              variant === 'tiles' ? 'border-white/15 bg-black/35 backdrop-blur-sm' : urgent ? 'border-pink/40 bg-pink/10' : 'border-white/10 bg-white/5',
+            )}
+          >
+            <span className={clsx('score-num', big ? 'text-3xl sm:text-4xl' : 'text-lg', label === 'sec' && critical && 'text-pink')}>
+              {String(n).padStart(2, '0')}
+            </span>
+            <span className={clsx('font-bold uppercase tracking-widest text-white/60', big ? 'mt-1 text-[10px]' : 'text-[8px]')}>{label}</span>
+          </div>
+        ))}
+      </div>
     )
   }
-  const cells: [number, string][] = [[r.d, 'days'], [r.h, 'hrs'], [r.m, 'min'], [r.s, 'sec']]
   return (
-    <div className={clsx('inline-flex items-stretch divide-x divide-edge rounded-lg border border-edge', className)} aria-label="Time left" role="timer">
-      {cells.map(([v, label]) => (
-        <div key={label} className="flex min-w-[3.25rem] flex-col items-center px-2.5 py-1.5">
-          <span className={clsx('fig text-xl', tone)}>{pad(v)}</span>
-          <span className="text-[10px] uppercase tracking-wider text-mute">{label}</span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-const DOT: Record<Phase, string> = {
-  open: 'bg-lime',
-  closing: 'bg-sun animate-pulseDot',
-  judging: 'bg-white/70',
-  completed: 'bg-white/30',
-  refunded: 'bg-white/30',
-  cancelled: 'bg-white/30',
-}
-
-export function PhasePill({ phase, className }: { phase: Phase; className?: string }) {
-  return (
-    <span className={clsx('inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-white/80', className)}>
-      <span className={clsx('h-1.5 w-1.5 rounded-full', DOT[phase])} />
-      {PHASE_COPY[phase].label}
+    <span className={clsx('tnum inline-flex items-center gap-1.5 font-bold', urgent && !r.over && 'text-tangerine', critical && 'text-pink', className)}>
+      {critical ? <span className="h-1.5 w-1.5 animate-pulseDot rounded-full bg-pink" /> : null}
+      {countdownShort(deadline, now)}
     </span>
   )
 }
 
+export function PhasePill({ phase, className }: { phase: Phase; className?: string }) {
+  const c = PHASE_COPY[phase]
+  return (
+    <span className={clsx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider', c.cls, className)}>
+      {c.dot ? <span className="h-1.5 w-1.5 animate-pulseDot rounded-full bg-ink" /> : null}
+      {c.label}
+    </span>
+  )
+}
+
+/** Status pill that moves through Open, Closing Soon, Judging and Completed on its own as the clock runs. */
 export function StatusPill({ bounty, className }: { bounty: Bounty; className?: string }) {
   const now = useNow()
   return <PhasePill phase={phaseOf(bounty, now)} className={className} />
@@ -86,17 +103,34 @@ export function StatusPill({ bounty, className }: { bounty: Bounty; className?: 
 export function LifecycleStepper({ bounty }: { bounty: Bounty }) {
   const now = useNow()
   const phase = phaseOf(bounty, now)
-  const idx = phase === 'refunded' || phase === 'cancelled' ? -1 : STAGES.findIndex((s) => s.id === phase)
+  if (phase === 'refunded' || phase === 'cancelled')
+    return (
+      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-white/80">
+        <b>{phase === 'refunded' ? 'Returned to host.' : 'Cancelled.'}</b>{' '}
+        {phase === 'refunded' ? 'There were no eligible entries, so the prize pool went back to the host.' : 'The host cancelled before any entries came in and the pool was returned.'}
+      </div>
+    )
+  const current = STAGES.findIndex((s) => s.id === phase)
   return (
-    <ol className="flex items-center gap-2 text-xs" aria-label="Bounty stages">
+    <ol className="grid grid-cols-4 gap-2" aria-label="Bounty progress">
       {STAGES.map((s, i) => {
-        const active = i === idx
-        const done = idx > i || idx === 3
+        const done = i < current
+        const active = i === current
         return (
-          <li key={s.id} className="flex flex-1 items-center gap-2" aria-current={active ? 'step' : undefined}>
-            <span className={clsx('h-1.5 w-1.5 shrink-0 rounded-full', active ? 'bg-lime' : done ? 'bg-white/60' : 'bg-white/15')} />
-            <span className={clsx('whitespace-nowrap', active ? 'font-medium text-white' : done ? 'text-white/60' : 'text-mute')}>{s.label}</span>
-            {i < STAGES.length - 1 ? <span className={clsx('h-px flex-1', done ? 'bg-white/30' : 'bg-edge')} /> : null}
+          <li key={s.id} className="min-w-0">
+            <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+              <motion.div
+                className={clsx('h-full rounded-full', active ? 'bg-lime' : 'bg-white')}
+                initial={{ width: 0 }}
+                animate={{ width: done || active ? '100%' : 0 }}
+                transition={{ type: 'spring', stiffness: 120, damping: 20, delay: i * 0.08 }}
+              />
+            </div>
+            <div className="mt-2 flex items-center gap-1.5">
+              {done ? <Check size={13} className="shrink-0 text-lime" strokeWidth={3} /> : active ? <span className="h-2 w-2 shrink-0 animate-pulseDot rounded-full bg-lime" /> : null}
+              <span className={clsx('truncate text-[11px] font-bold uppercase tracking-wider sm:text-xs', active ? 'text-lime' : done ? 'text-white' : 'text-mute')}>{s.label}</span>
+            </div>
+            <p className={clsx('mt-0.5 hidden text-xs sm:block', active ? 'text-white/70' : 'text-mute')}>{s.hint}</p>
           </li>
         )
       })}
@@ -104,120 +138,141 @@ export function LifecycleStepper({ bounty }: { bounty: Bounty }) {
   )
 }
 
-const CONTRACT = 'View the escrow contract on the explorer'
+const CONTRACT_LABEL = 'View the escrow contract on the explorer'
 
-function escrowLabel(bounty: Bounty, phase: Phase): string {
-  if (phase === 'completed') return 'Paid out'
-  if (phase === 'judging') return 'Held for judging'
-  if (phase === 'refunded' || phase === 'cancelled') return 'Returned to host'
-  return bounty.source === 'chain' ? 'Escrowed onchain' : 'Pool funded'
-}
-
-/** Inline trust marker for cards and rows. Opens the escrow contract on the explorer. */
+/** Small trust chip for cards. Links straight to the escrow contract. */
 export function EscrowChip({ bounty }: { bounty: Bounty }) {
   const now = useNow()
-  const label = escrowLabel(bounty, phaseOf(bounty, now))
+  const phase = phaseOf(bounty, now)
+  const chain = bounty.source === 'chain'
+  let label = chain ? 'Escrowed onchain' : 'Pool funded'
+  if (phase === 'completed') label = 'Paid out'
+  else if (phase === 'judging') label = 'Locked for judging'
+  else if (phase === 'refunded' || phase === 'cancelled') label = 'Returned to host'
+  const Icon = phase === 'completed' ? Trophy : phase === 'refunded' || phase === 'cancelled' ? Undo2 : Lock
   return (
     <a
       href={addrUrl(ESCROW_ADDRESS)}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`${label}. ${CONTRACT}`}
-      title={CONTRACT}
+      aria-label={`${label}. ${CONTRACT_LABEL}`}
+      title={CONTRACT_LABEL}
       className={clsx(
-        'relative z-10 inline-flex min-h-[28px] items-center gap-1 whitespace-nowrap text-xs hover:text-white',
-        bounty.source === 'chain' ? 'text-lime' : 'text-mute',
+        'relative z-10 -my-2.5 inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap py-2 text-[11px] font-bold uppercase tracking-wider hover:underline',
+        chain && phase !== 'completed' ? 'text-lime' : 'text-white/65 hover:text-white',
       )}
     >
-      <Lock size={11} strokeWidth={2.4} />
-      {label}
+      <Icon size={12} strokeWidth={2.8} /> {label}
       <ExternalLink size={10} className="opacity-60" />
     </a>
   )
 }
 
-export function EscrowBadge({ bounty }: { bounty: Bounty; large?: boolean }) {
+export function EscrowBadge({ bounty, large = false }: { bounty: Bounty; large?: boolean }) {
   const now = useNow()
   const phase = phaseOf(bounty, now)
-  const label = escrowLabel(bounty, phase)
-  const sub = bounty.source === 'chain' ? `${usd(bounty.prize)} USDC held by the contract` : `${usd(bounty.prize)} USDC committed by the host`
+  const chain = bounty.source === 'chain'
+  let Icon = chain ? ShieldCheck : Lock
+  let title = chain ? 'Escrowed onchain' : 'Pool funded'
+  let sub = chain
+    ? `${usd(bounty.prize)} USDC is locked in the escrow contract`
+    : `${usd(bounty.prize)} USDC prize committed by the host. Bounties created on Gauntlet are held by the escrow contract.`
+  let tone = chain ? 'border-lime/40 bg-lime/10 text-lime hover:bg-lime/15' : 'border-white/20 bg-white/5 text-white hover:bg-white/10'
+  if (phase === 'completed') {
+    Icon = Trophy
+    title = chain ? 'Paid out onchain' : 'Paid out'
+    sub = chain ? 'The contract released the pool to the winners.' : ''
+    tone = 'border-white/30 bg-white/10 text-white hover:bg-white/15'
+  } else if (phase === 'refunded') {
+    Icon = Undo2
+    title = 'Returned to host'
+    sub = 'No eligible entries, so the pool went back to the host.'
+    tone = 'border-white/15 bg-white/5 text-white/80 hover:bg-white/10'
+  } else if (phase === 'cancelled') {
+    Icon = Ban
+    title = 'Cancelled'
+    sub = 'Cancelled before any entries. The pool was returned.'
+    tone = 'border-white/15 bg-white/5 text-white/80 hover:bg-white/10'
+  } else if (phase === 'judging') {
+    Icon = Hourglass
+    title = 'Locked while judging'
+    sub = `${usd(bounty.prize)} USDC stays held until results are published`
+    tone = 'border-sun/40 bg-sun/10 text-sun hover:bg-sun/15'
+  }
   return (
     <a
       href={addrUrl(ESCROW_ADDRESS)}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`${label}. ${CONTRACT}`}
-      className="btn flex items-center gap-3 rounded-xl border border-edge bg-panel p-3 hover:border-white/20"
+      aria-label={`${title}. ${CONTRACT_LABEL}`}
+      className={clsx('group flex items-start gap-3 rounded-2xl border p-3.5 transition active:scale-[0.99]', tone, large && 'p-4')}
     >
-      <Lock size={16} className={bounty.source === 'chain' ? 'text-lime' : 'text-mute'} />
+      <Icon size={large ? 26 : 22} className="mt-0.5 shrink-0" />
       <div className="min-w-0 flex-1">
-        <div className="text-sm font-medium">{label}</div>
-        <div className="text-xs text-mute">{sub}</div>
+        <div className="font-display text-[15px] font-bold leading-tight">{title}</div>
+        {sub ? <p className="mt-0.5 text-[13px] leading-snug text-white/70">{sub}</p> : null}
+        <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold underline-offset-2 group-hover:underline">
+          View escrow contract <ExternalLink size={12} />
+        </span>
       </div>
-      <ExternalLink size={14} className="shrink-0 text-mute" />
     </a>
   )
 }
 
-const RANK_LABEL = (i: number) => ordinal(i + 1)
+const MEDALS = ['#FFD23F', '#D5D9E4', '#E39A5A']
 
-/** Every paid place, its share and amount. Amounts always add up to the pool. */
 export function PayoutTable({ bounty, paid }: { bounty: Bounty; paid?: PayoutRecord[] }) {
   const amounts = payoutAmounts(bounty.prize, bounty.payoutBps)
-  const total = amounts.reduce((s, a) => s + a, 0)
   return (
-    <table className="w-full text-sm">
-      <thead>
-        <tr className="border-b border-edge text-left text-xs text-mute">
-          <th className="py-2 pr-2 font-normal">Place</th>
-          <th className="py-2 text-right font-normal">Share</th>
-          <th className="py-2 text-right font-normal">Amount</th>
-          {paid ? <th className="py-2 pl-3 font-normal">Paid to</th> : null}
-        </tr>
-      </thead>
-      <tbody>
-        {amounts.map((a, i) => {
-          const p = paid?.find((x) => x.rank === i + 1)
-          return (
-            <tr key={i} className="border-b border-edge/60">
-              <td className="py-2.5 pr-2">{RANK_LABEL(i)}</td>
-              <td className="tnum py-2.5 text-right text-mute">{(bounty.payoutBps[i] / 100).toFixed(bounty.payoutBps[i] % 100 ? 1 : 0)}%</td>
-              <td className="fig tnum py-2.5 text-right text-base">{usd(a, { cents: !Number.isInteger(a) })}</td>
-              {paid ? (
-                <td className="max-w-[9rem] truncate py-2.5 pl-3">
-                  {p ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Link to={paths.profile(p.maker)} className="truncate hover:text-lime">{p.makerLabel}</Link>
-                      {p.txHash ? (
-                        <a href={txUrl(p.txHash)} target="_blank" rel="noopener noreferrer" aria-label="View payout transaction" className="text-mute hover:text-white">
-                          <ExternalLink size={12} />
-                        </a>
-                      ) : null}
-                    </span>
-                  ) : (
-                    <span className="text-mute">Unclaimed</span>
-                  )}
-                </td>
-              ) : null}
-            </tr>
-          )
-        })}
-      </tbody>
-      <tfoot>
-        <tr>
-          <td className="py-2.5 text-mute">Total</td>
-          <td className="tnum py-2.5 text-right text-mute">100%</td>
-          <td className="fig tnum py-2.5 text-right text-base">{usd(total, { cents: !Number.isInteger(total) })}</td>
-          {paid ? <td /> : null}
-        </tr>
-      </tfoot>
-    </table>
+    <div className="overflow-hidden rounded-2xl border border-white/10">
+      {bounty.payoutBps.map((bps, i) => {
+        const p = paid?.find((x) => x.rank === i + 1)
+        return (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 24, delay: i * 0.05 }}
+            className={clsx('flex items-center gap-3 px-4 py-3', i > 0 && 'border-t border-white/10', i === 0 && 'bg-white/[0.04]')}
+          >
+            <span
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-sm font-bold text-ink"
+              style={{ background: MEDALS[i] ?? '#3A3558', color: i > 2 ? '#fff' : undefined }}
+            >
+              {i + 1}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-bold">{ordinal(i + 1)} place</div>
+              <div className="truncate text-xs text-mute">
+                {p ? (
+                  <Link to={paths.profile(p.maker)} className="hover:text-white">
+                    {p.makerLabel}
+                  </Link>
+                ) : (
+                  `${(bps / 100).toFixed(bps % 100 ? 1 : 0)}% of the pool`
+                )}
+              </div>
+            </div>
+            {p?.txHash ? (
+              <a href={txUrl(p.txHash)} target="_blank" rel="noopener noreferrer" aria-label="View payout transaction" className="flex h-10 w-10 items-center justify-center text-mute hover:text-lime">
+                <ExternalLink size={15} />
+              </a>
+            ) : null}
+            <Prize amount={p?.amount ?? amounts[i]} size="sm" className={i === 0 ? 'text-lime' : ''} />
+          </motion.div>
+        )
+      })}
+      <div className="flex items-center justify-between border-t border-white/10 bg-white/[0.04] px-4 py-3 text-sm">
+        <span className="font-bold">Total</span>
+        <Prize amount={amounts.reduce((s, x) => s + x, 0)} size="sm" />
+      </div>
+    </div>
   )
 }
 
-export function MakerLink({ id, label, size = 24 }: { id: string; label: string; size?: number }) {
+export function MakerLink({ id, label, size = 28 }: { id: string; label: string; size?: number }) {
   return (
-    <Link to={paths.profile(id)} className="inline-flex min-w-0 items-center gap-2 hover:text-lime">
+    <Link to={paths.profile(id)} className="inline-flex min-w-0 max-w-full items-center gap-2 font-bold hover:text-lime">
       <Avatar seed={id} label={label} size={size} />
       <span className="truncate">{label}</span>
     </Link>

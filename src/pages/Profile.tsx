@@ -1,58 +1,53 @@
 import { useState } from 'react'
-import { Check, Copy, ExternalLink } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { ArrowRight, Check, Copy, ExternalLink, Flag, Gavel, Medal, Trophy, UserX } from 'lucide-react'
 import clsx from 'clsx'
 import { toast } from 'sonner'
-import { EscrowChip, PhasePill, Prize } from '@/components/bits'
+import { BountyCard } from '@/components/BountyCard'
+import { EscrowChip, Prize } from '@/components/bits'
 import { StateChip, entryState } from '@/components/EntryCard'
 import { Page } from '@/components/Layout'
 import { Avatar, Button, EmptyState } from '@/components/ui'
+import { useWallet } from '@/hooks/walletContext'
 import { useAppData } from '@/hooks/appDataContext'
 import { useNow } from '@/hooks/data'
-import { useWallet } from '@/hooks/walletContext'
-import { addrUrl, txUrl } from '@/lib/escrow'
-import { fmtDate, ordinal, scoreText, usd } from '@/lib/format'
 import { phaseOf } from '@/lib/lifecycle'
+import { addrUrl } from '@/lib/escrow'
+import { ordinal, scoreText, usd } from '@/lib/format'
 import { Link, navigate, paths } from '@/lib/router'
-import type { Bounty } from '@/lib/types'
 
 type Tab = 'hosted' | 'entered' | 'won'
-
-const th = 'py-2 font-normal'
-const wrap = 'overflow-x-auto rounded-xl border border-edge bg-panel'
-
-function BountyLink({ bounty }: { bounty: Bounty }) {
-  return (
-    <>
-      <Link to={paths.bounty(bounty.id)} className="block max-w-[22rem] truncate hover:text-lime">{bounty.title}</Link>
-      <EscrowChip bounty={bounty} />
-    </>
-  )
-}
 
 export default function Profile({ id }: { id: string }) {
   const { profile, isLoading } = useAppData()
   const { address } = useWallet()
+  const [tab, setTab] = useState<Tab>('won')
   const now = useNow()
-  const [picked, setPicked] = useState<Tab | null>(null)
   const [copied, setCopied] = useState(false)
   const p = profile(id)
   const isMe = !!address && address.toLowerCase() === id.toLowerCase()
   const known = p.hosted.length + p.entered.length > 0
-  const tab: Tab = picked ?? (p.wins.length ? 'won' : p.entered.length ? 'entered' : p.hosted.length ? 'hosted' : 'won')
-  const tabs: [Tab, string, number][] = [['hosted', 'Hosted', p.hosted.length], ['entered', 'Entered', p.entered.length], ['won', 'Won', p.wins.length]]
+  const isWallet = id.startsWith('0x')
+
+  const stats = [
+    { icon: Gavel, label: 'Hosted', value: p.hosted.length },
+    { icon: Flag, label: 'Entered', value: p.entered.length },
+    { icon: Trophy, label: 'Won', value: p.wins.length },
+  ]
 
   return (
     <Page className="space-y-8">
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex min-w-0 items-center gap-3">
-          <Avatar seed={id} label={p.label} size={44} />
-          <div className="min-w-0">
-            <h1 className="t-page truncate">
-              {p.label} {isMe ? <span className="ml-1 text-xs font-normal text-lime">You</span> : null}
-            </h1>
-            {p.isWallet ? (
-              <div className="mt-0.5 flex items-center gap-1 text-xs text-mute">
-                <span className="max-w-[12rem] truncate font-mono sm:max-w-none">{id}</span>
+      <section className="relative overflow-hidden rounded-[32px] border border-white/10 bg-gradient-to-br from-violet/30 via-panel to-pink/20 p-6 sm:p-10">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+          <Avatar seed={id} label={p.label} size={88} />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate font-display text-4xl font-bold sm:text-5xl">{p.label}</h1>
+              {isMe ? <span className="rounded-full bg-lime px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-ink">You</span> : null}
+            </div>
+            {isWallet ? (
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-mute">
+                <span className="max-w-full truncate font-mono text-xs">{id}</span>
                 <button
                   onClick={() => {
                     void navigator.clipboard.writeText(id)
@@ -61,141 +56,112 @@ export default function Profile({ id }: { id: string }) {
                     setTimeout(() => setCopied(false), 1500)
                   }}
                   aria-label="Copy address"
-                  className="btn flex h-8 w-8 items-center justify-center rounded-md hover:text-white"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
                 >
-                  {copied ? <Check size={13} className="text-lime" /> : <Copy size={13} />}
+                  {copied ? <Check size={14} className="text-lime" /> : <Copy size={14} />}
                 </button>
-                <a href={addrUrl(id)} target="_blank" rel="noopener noreferrer" aria-label="View on explorer" className="btn flex h-8 w-8 items-center justify-center rounded-md hover:text-white">
-                  <ExternalLink size={13} />
+                <a href={addrUrl(id)} target="_blank" rel="noopener noreferrer" aria-label="View on explorer" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20">
+                  <ExternalLink size={14} />
                 </a>
               </div>
-            ) : null}
+            ) : (
+              <p className="mt-2 text-sm text-mute">Maker profile</p>
+            )}
+          </div>
+          <div className="sm:text-right">
+            <div className="text-xs font-bold uppercase tracking-[0.2em] text-mute">Total USDC earned</div>
+            <Prize amount={p.earned} size="lg" count className="text-lime" />
           </div>
         </div>
-        <div className="sm:text-right">
-          <div className="t-label">Total earned</div>
-          <Prize amount={p.earned} size="xl" />
+        <div className="mt-8 grid grid-cols-3 gap-3">
+          {stats.map((s) => (
+            <div key={s.label} className="rounded-2xl bg-black/25 p-4">
+              <s.icon size={18} className="text-lime" />
+              <div className="score-num mt-2 text-3xl">{s.value}</div>
+              <div className="text-xs font-bold uppercase tracking-widest text-mute">{s.label}</div>
+            </div>
+          ))}
         </div>
-      </header>
+      </section>
 
       {!isLoading && !known && !isMe ? (
-        <EmptyState title="Nothing on record for this address." action={<Button onClick={() => navigate(paths.browse)}>Browse bounties</Button>} />
+        <EmptyState icon={UserX} title="Nothing on record yet" body="No hosted bounties, entries or wins are on record for this address yet." action={<Button onClick={() => navigate(paths.browse)}>Browse bounties</Button>} />
       ) : (
-        <div>
-          <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-edge" role="tablist" aria-label="Profile sections">
-            {tabs.map(([t, label, n]) => (
-              <button key={t} role="tab" aria-selected={tab === t} onClick={() => setPicked(t)} className={clsx('btn -mb-px inline-flex min-h-[44px] shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm', tab === t ? 'border-lime text-white' : 'border-transparent text-mute hover:text-white')}>
-                {label} <span className="tnum text-xs text-mute">{n}</span>
+        <>
+          <div className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1" role="tablist" aria-label="Profile sections">
+            {([['hosted', 'Hosted', p.hosted.length], ['entered', 'Entered', p.entered.length], ['won', 'Won', p.wins.length]] as const).map(([t, label, n]) => (
+              <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={clsx('relative min-h-[44px] shrink-0 rounded-full px-5 text-sm font-bold transition-colors', tab === t ? 'text-ink' : 'text-white/75 hover:text-white')}>
+                {tab === t ? <motion.span layoutId="profile-tab" className="absolute inset-0 rounded-full bg-white" transition={{ type: 'spring', stiffness: 420, damping: 32 }} /> : null}
+                <span className="relative flex items-center gap-1.5">
+                  {label}
+                  <span className={clsx('tnum rounded-full px-1.5 text-[11px]', tab === t ? 'bg-ink/10' : 'bg-white/10')}>{n}</span>
+                </span>
               </button>
             ))}
           </div>
 
-          <div className="mt-5">
-            {tab === 'won' ? (
-              p.wins.length === 0 ? (
-                <EmptyState title={isMe ? 'No payouts to this wallet yet.' : 'No payouts to this address yet.'} action={<Button onClick={() => navigate(paths.browse)}>Browse bounties</Button>} />
-              ) : (
-                <div className={wrap}>
-                  <table className="w-full min-w-[34rem] text-sm">
-                    <thead>
-                      <tr className="border-b border-edge text-left text-xs text-mute">
-                        <th className={clsx(th, 'pl-4')}>Bounty</th>
-                        <th className={th}>Place</th>
-                        <th className={th}>Paid</th>
-                        <th className={clsx(th, 'text-right')}>Amount</th>
-                        <th className="w-10" />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {p.wins.map(({ bounty, payout }) => (
-                        <tr key={bounty.id} className="row-hover border-b border-edge/60">
-                          <td className="py-2.5 pl-4 pr-3"><BountyLink bounty={bounty} /></td>
-                          <td className="py-2.5 text-mute">{ordinal(payout.rank)}</td>
-                          <td className="tnum py-2.5 text-mute">{fmtDate(bounty.deadline).split(',')[0]}</td>
-                          <td className="fig tnum py-2.5 text-right text-base">{usd(payout.amount, { cents: !Number.isInteger(payout.amount) })}</td>
-                          <td className="pr-3 text-right">
-                            {payout.txHash ? (
-                              <a href={txUrl(payout.txHash)} target="_blank" rel="noopener noreferrer" aria-label="View payout transaction" className="inline-flex h-8 w-8 items-center justify-center text-mute hover:text-white"><ExternalLink size={13} /></a>
-                            ) : null}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                    <tfoot>
-                      <tr>
-                        <td className="py-3 pl-4 text-mute" colSpan={3}>Total earned</td>
-                        <td className="fig tnum py-3 text-right text-base text-lime">{usd(p.earned, { cents: !Number.isInteger(p.earned) })}</td>
-                        <td />
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-              )
-            ) : null}
+          {tab === 'won' ? (
+            p.wins.length === 0 ? (
+              <EmptyState icon={Medal} title="No wins yet" body={isMe ? 'Won bounties appear here with your place and payout.' : 'No payouts have gone to this address yet.'} action={<Button onClick={() => navigate(paths.browse)}>Browse open bounties</Button>} />
+            ) : (
+              <ul className="space-y-3">
+                {p.wins.map(({ bounty, payout }) => (
+                  <li key={bounty.id}>
+                    <div className="relative flex items-center gap-4 lift rounded-3xl border border-white/10 bg-white/[0.03] p-4">
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sun font-display text-lg font-bold text-ink">{payout.rank}</span>
+                      <div className="min-w-0 flex-1">
+                        <Link to={paths.bounty(bounty.id)} className="block truncate font-bold after:absolute after:inset-0 after:content-['']">{bounty.title}</Link>
+                        <div className="text-xs text-mute">{ordinal(payout.rank)} place · {bounty.category}</div>
+                        <EscrowChip bounty={bounty} />
+                      </div>
+                      <Prize amount={payout.amount} size="md" className="text-lime" />
+                      <ArrowRight size={16} className="text-mute" />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : null}
 
-            {tab === 'entered' ? (
-              p.entered.length === 0 ? (
-                <EmptyState title="No entries yet." action={<Button onClick={() => navigate(paths.browse)}>Browse bounties</Button>} />
-              ) : (
-                <div className={wrap}>
-                  <table className="w-full min-w-[36rem] text-sm">
-                    <thead>
-                      <tr className="border-b border-edge text-left text-xs text-mute">
-                        <th className={clsx(th, 'pl-4')}>Bounty</th>
-                        <th className={th}>Status</th>
-                        <th className={clsx(th, 'text-right')}>Rank</th>
-                        <th className={clsx(th, 'text-right')}>Score</th>
-                        <th className={clsx(th, 'pr-4 text-right')}>Payout</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {p.entered.map(({ bounty, entry, rank, won }) => (
-                        <tr key={bounty.id} className="row-hover border-b border-edge/60">
-                          <td className="py-2.5 pl-4 pr-3"><BountyLink bounty={bounty} /></td>
-                          <td className="py-2.5">
-                            <StateChip state={entryState(entry, { finalized: phaseOf(bounty, now) === 'completed', won: !!won, judging: phaseOf(bounty, now) === 'judging' })} />
-                          </td>
-                          <td className="tnum py-2.5 text-right text-mute">{rank && entry.score !== null ? rank : '–'}</td>
-                          <td className="fig tnum py-2.5 text-right text-base">{scoreText(entry.score)}</td>
-                          <td className={clsx('fig tnum py-2.5 pr-4 text-right text-base', won ? 'text-lime' : 'text-mute')}>{won ? usd(won.amount) : '–'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )
-            ) : null}
+          {tab === 'entered' ? (
+            p.entered.length === 0 ? (
+              <EmptyState icon={Flag} title="No entries yet" body={isMe ? 'Every bounty you enter is listed here with its stage, your score and your rank.' : 'This address has not submitted an entry yet.'} action={<Button onClick={() => navigate(paths.browse)}>Browse bounties</Button>} />
+            ) : (
+              <ul className="space-y-3">
+                {p.entered.map(({ bounty, entry, rank, won }) => (
+                  <li key={bounty.id}>
+                    <div className="relative flex items-center gap-4 lift rounded-3xl border border-white/10 bg-white/[0.03] p-4">
+                      <div className="min-w-0 flex-1">
+                        <Link to={paths.bounty(bounty.id)} className="block truncate font-bold after:absolute after:inset-0 after:content-['']">{bounty.title}</Link>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-mute">
+                          <StateChip state={entryState(entry, { finalized: phaseOf(bounty, now) === 'completed', won: !!won, judging: phaseOf(bounty, now) === 'judging' })} />
+                          {rank && entry.score !== null ? <span>Rank {rank}</span> : null}
+                          <EscrowChip bounty={bounty} />
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="score-num text-2xl">{scoreText(entry.score)}</div>
+                        <div className="text-xs text-mute">{won ? usd(won.amount) : usd(bounty.prize) + ' pool'}</div>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : null}
 
-            {tab === 'hosted' ? (
-              p.hosted.length === 0 ? (
-                <EmptyState title="No bounties hosted yet." action={isMe ? <Button onClick={() => navigate(paths.create)}>Create bounty</Button> : undefined} />
-              ) : (
-                <div className={wrap}>
-                  <table className="w-full min-w-[36rem] text-sm">
-                    <thead>
-                      <tr className="border-b border-edge text-left text-xs text-mute">
-                        <th className={clsx(th, 'pl-4')}>Bounty</th>
-                        <th className={th}>Stage</th>
-                        <th className={clsx(th, 'text-right')}>Entries</th>
-                        <th className={clsx(th, 'text-right')}>Pool</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {p.hosted.map((b) => (
-                        <tr key={b.id} className="row-hover border-b border-edge/60">
-                          <td className="py-2.5 pl-4 pr-3"><BountyLink bounty={b} /></td>
-                          <td className="py-2.5"><PhasePill phase={phaseOf(b, now)} /></td>
-                          <td className="tnum py-2.5 text-right text-mute">{b.entryCount}</td>
-                          <td className="fig tnum py-2.5 text-right text-base">{usd(b.prize)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )
-            ) : null}
-          </div>
-        </div>
+          {tab === 'hosted' ? (
+            p.hosted.length === 0 ? (
+              <EmptyState icon={Gavel} title="No bounties hosted" body={isMe ? 'Bounties you host are listed here with their escrow status and entries. Create one to lock your first pool.' : 'This address has not hosted a bounty yet.'} action={isMe ? <Button onClick={() => navigate(paths.create)}>Create a bounty</Button> : undefined} />
+            ) : (
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {p.hosted.map((b, i) => (
+                  <BountyCard key={b.id} bounty={b} index={i} />
+                ))}
+              </div>
+            )
+          ) : null}
+        </>
       )}
     </Page>
   )

@@ -22,7 +22,7 @@ export const isLive = acceptsEntries
 
 export const PHASE_COPY: Record<Phase, { label: string; cls: string; dot?: boolean }> = {
   open: { label: 'Open', cls: 'bg-lime text-ink' },
-  closing: { label: 'Closing soon', cls: 'bg-tangerine text-ink', dot: true },
+  closing: { label: 'Closing Soon', cls: 'bg-tangerine text-ink', dot: true },
   judging: { label: 'Judging', cls: 'bg-sun text-ink' },
   completed: { label: 'Completed', cls: 'bg-white text-ink' },
   refunded: { label: 'Refunded', cls: 'bg-white/15 text-white' },
@@ -30,8 +30,8 @@ export const PHASE_COPY: Record<Phase, { label: string; cls: string; dot?: boole
 }
 
 export const STAGES: { id: 'open' | 'closing' | 'judging' | 'completed'; label: string; hint: string }[] = [
-  { id: 'open', label: 'Open', hint: 'Entries accepted' },
-  { id: 'closing', label: 'Closing soon', hint: 'Final 24 hours' },
-  { id: 'judging', label: 'Judging', hint: 'Entries locked, host scores' },
-  { id: 'completed', label: 'Completed', hint: 'Contract has paid the winners' },
+  { id: 'open', label: 'Open', hint: 'Entries are being accepted' },
+  { id: 'closing', label: 'Closing Soon', hint: 'Final 24 hours' },
+  { id: 'judging', label: 'Judging', hint: 'Entries locked, host scoring' },
+  { id: 'completed', label: 'Completed', hint: 'Results final, pool paid out' },
 ]

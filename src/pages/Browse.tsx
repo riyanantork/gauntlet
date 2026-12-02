@@ -1,197 +1,180 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
+import { Plus, Search, SearchX } from 'lucide-react'
 import clsx from 'clsx'
-import { Search, X } from 'lucide-react'
 import { BountyCard, BountyCardSkeleton } from '@/components/BountyCard'
 import { Page } from '@/components/Layout'
 import { Button, EmptyState, inputCls } from '@/components/ui'
 import { useAppData } from '@/hooks/appDataContext'
 import { useNow } from '@/hooks/data'
+import { colorway } from '@/lib/categories'
 import { phaseOf, type Phase } from '@/lib/lifecycle'
-import { navigate, paths } from '@/lib/router'
-import { CATEGORIES, type Bounty } from '@/lib/types'
+import { navigate, parseRoute, paths, usePath } from '@/lib/router'
+import { CATEGORIES, type Category } from '@/lib/types'
 
-const STAGES = [
-  ['all', 'All'],
-  ['open', 'Open'],
-  ['closing', 'Closing soon'],
-  ['judging', 'Judging'],
-  ['completed', 'Completed'],
-] as const
-type Stage = (typeof STAGES)[number][0]
+type Sort = 'newest' | 'ending' | 'prize' | 'entries'
+type Show = 'open' | 'closing' | 'judging' | 'completed' | 'all'
 
-const SORTS = [
-  ['newest', 'Newest'],
-  ['prize', 'Prize, high to low'],
-  ['prize-asc', 'Prize, low to high'],
-  ['deadline', 'Deadline, soonest'],
-  ['deadline-desc', 'Deadline, latest'],
-  ['entries', 'Entries, most'],
-  ['entries-asc', 'Entries, fewest'],
-] as const
-type Sort = (typeof SORTS)[number][0]
+const SORTS: { id: Sort; label: string }[] = [
+  { id: 'newest', label: 'Newest' },
+  { id: 'ending', label: 'Ending soon' },
+  { id: 'prize', label: 'Biggest pool' },
+  { id: 'entries', label: 'Most entries' },
+]
 
-const WINDOWS = [
-  ['any', 'Any deadline'],
-  ['1', 'Within 24 hours'],
-  ['3', 'Within 3 days'],
-  ['7', 'Within 7 days'],
-  ['30', 'Within 30 days'],
-] as const
+const TABS: { id: Show; label: string }[] = [
+  { id: 'open', label: 'Open' },
+  { id: 'closing', label: 'Closing Soon' },
+  { id: 'judging', label: 'Judging' },
+  { id: 'completed', label: 'Completed' },
+  { id: 'all', label: 'All' },
+]
 
-interface Filters {
-  q: string
-  cat: string
-  stage: Stage
-  min: string
-  max: string
-  within: string
-  sort: Sort
-}
-
-const DEFAULTS: Filters = { q: '', cat: 'All', stage: 'all', min: '', max: '', within: 'any', sort: 'newest' }
-
-function fromUrl(): Filters {
-  const p = new URLSearchParams(window.location.search)
-  const pick = <T extends string>(v: string | null, allowed: readonly T[], fallback: T): T => (v && (allowed as readonly string[]).includes(v) ? (v as T) : fallback)
-  return {
-    q: p.get('q') ?? '',
-    cat: pick(p.get('cat'), ['All', ...CATEGORIES], 'All'),
-    stage: pick(p.get('stage'), STAGES.map((s) => s[0]), 'all'),
-    min: (p.get('min') ?? '').replace(/\D/g, ''),
-    max: (p.get('max') ?? '').replace(/\D/g, ''),
-    within: pick(p.get('within'), WINDOWS.map((w) => w[0]), 'any'),
-    sort: pick(p.get('sort'), SORTS.map((s) => s[0]), 'newest'),
-  }
-}
-
-const stageOf = (b: Bounty, now: number): Stage => {
-  const p: Phase = phaseOf(b, now)
-  return p === 'refunded' || p === 'cancelled' ? 'completed' : p
-}
-
-function sorter(sort: Sort): (a: Bounty, b: Bounty) => number {
-  switch (sort) {
-    case 'prize':
-      return (a, b) => b.prize - a.prize
-    case 'prize-asc':
-      return (a, b) => a.prize - b.prize
-    case 'deadline':
-      return (a, b) => a.deadline - b.deadline
-    case 'deadline-desc':
-      return (a, b) => b.deadline - a.deadline
-    case 'entries':
-      return (a, b) => b.entryCount - a.entryCount
-    case 'entries-asc':
-      return (a, b) => a.entryCount - b.entryCount
-    default:
-      return () => 0
-  }
-}
-
-const selectCls = clsx(inputCls, 'pr-8')
+const matches = (show: Show, p: Phase) =>
+  show === 'all' ||
+  (show === 'open' && (p === 'open' || p === 'closing')) ||
+  (show === 'closing' && p === 'closing') ||
+  (show === 'judging' && p === 'judging') ||
+  (show === 'completed' && (p === 'completed' || p === 'refunded' || p === 'cancelled'))
 
 export default function Browse() {
   const { bounties, isLoading } = useAppData()
+  const route = parseRoute(usePath())
+  const initial = route.query.get('sort') as Sort | null
+  const [sort, setSort] = useState<Sort>(SORTS.some((s) => s.id === initial) ? (initial as Sort) : 'newest')
+  const [cat, setCat] = useState<Category | 'All'>('All')
+  const [show, setShow] = useState<Show>('open')
+  const [q, setQ] = useState('')
   const now = useNow()
-  const [f, setF] = useState<Filters>(fromUrl)
-  const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setF((cur) => ({ ...cur, [k]: v }))
-
-  useEffect(() => {
-    const p = new URLSearchParams()
-    for (const k of Object.keys(DEFAULTS) as (keyof Filters)[]) if (f[k] !== DEFAULTS[k]) p.set(k, f[k])
-    const qs = p.toString()
-    window.history.replaceState(null, '', paths.browse + (qs ? `?${qs}` : ''))
-  }, [f])
-
-  const active = (Object.keys(DEFAULTS) as (keyof Filters)[]).some((k) => k !== 'stage' && f[k] !== DEFAULTS[k])
-
-  const base = useMemo(() => {
-    const q = f.q.trim().toLowerCase()
-    const min = f.min ? Number(f.min) : 0
-    const max = f.max ? Number(f.max) : Infinity
-    const windowMs = f.within === 'any' ? Infinity : Number(f.within) * 86_400_000
-    return bounties.filter((b) => {
-      if (f.cat !== 'All' && b.category !== f.cat) return false
-      if (q && !`${b.title} ${b.brief} ${b.hostLabel} ${b.tags.join(' ')}`.toLowerCase().includes(q)) return false
-      if (b.prize < min || b.prize > max) return false
-      if (windowMs !== Infinity && (b.deadline <= now || b.deadline - now > windowMs)) return false
-      return true
-    })
-  }, [bounties, f.cat, f.q, f.min, f.max, f.within, now])
 
   const counts = useMemo(() => {
-    const c: Record<Stage, number> = { all: base.length, open: 0, closing: 0, judging: 0, completed: 0 }
-    for (const b of base) c[stageOf(b, now)] += 1
+    const c: Record<Show, number> = { open: 0, closing: 0, judging: 0, completed: 0, all: bounties.length }
+    for (const b of bounties) {
+      const p = phaseOf(b, now)
+      for (const t of TABS) if (t.id !== 'all' && matches(t.id, p)) c[t.id] += 1
+    }
     return c
-  }, [base, now])
+  }, [bounties, now])
 
   const list = useMemo(() => {
-    const out = base.filter((b) => f.stage === 'all' || stageOf(b, now) === f.stage)
-    return f.sort === 'newest' ? out : [...out].sort(sorter(f.sort))
-  }, [base, f.stage, f.sort, now])
+    const term = q.trim().toLowerCase()
+    const filtered = bounties.filter((b) => {
+      if (!matches(show, phaseOf(b, now))) return false
+      if (cat !== 'All' && b.category !== cat) return false
+      if (term && !`${b.title} ${b.brief} ${b.hostLabel} ${b.tags.join(' ')}`.toLowerCase().includes(term)) return false
+      return true
+    })
+    const n = (id: string) => Number(id.replace(/\D/g, ''))
+    return filtered.sort((a, b) => {
+      if (sort === 'ending') return show === 'completed' || show === 'judging' ? b.deadline - a.deadline : a.deadline - b.deadline
+      if (sort === 'prize') return b.prize - a.prize
+      if (sort === 'entries') return b.entryCount - a.entryCount
+      return Number(b.source === 'chain') - Number(a.source === 'chain') || n(b.id) - n(a.id)
+    })
+  }, [bounties, cat, q, show, sort, now])
 
-  const clear = () => setF({ ...DEFAULTS, stage: f.stage })
+  const reset = () => {
+    setQ('')
+    setCat('All')
+    setShow('all')
+  }
 
   return (
     <Page>
-      <h1 className="t-page">Bounties</h1>
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-display text-4xl font-bold uppercase sm:text-6xl">Browse bounties</h1>
+        </div>
+        <Button icon={Plus} variant="pink" onClick={() => navigate(paths.create)} className="self-start sm:self-auto">
+          Create a Bounty
+        </Button>
+      </div>
 
-      <div className="mt-6 space-y-3">
+      <div className="mb-6 space-y-3 rounded-3xl border border-white/10 bg-white/[0.03] p-4">
         <div className="relative">
-          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
-          <input value={f.q} onChange={(e) => set('q', e.target.value)} placeholder="Search title, host or tag" aria-label="Search bounties" className={clsx(inputCls, 'pl-9')} />
+          <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-mute" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tasks, hosts and tags" aria-label="Search bounties" className={clsx(inputCls, 'pl-11')} />
         </div>
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
-          <select aria-label="Category" value={f.cat} onChange={(e) => set('cat', e.target.value)} className={selectCls}>
-            {['All', ...CATEGORIES].map((c) => <option key={c} value={c}>{c === 'All' ? 'All categories' : c}</option>)}
-          </select>
-          <select aria-label="Deadline" value={f.within} onChange={(e) => set('within', e.target.value)} className={selectCls}>
-            {WINDOWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-          <input aria-label="Minimum prize" inputMode="numeric" placeholder="Min prize $" value={f.min} onChange={(e) => set('min', e.target.value.replace(/\D/g, '').slice(0, 7))} className={inputCls} />
-          <input aria-label="Maximum prize" inputMode="numeric" placeholder="Max prize $" value={f.max} onChange={(e) => set('max', e.target.value.replace(/\D/g, '').slice(0, 7))} className={inputCls} />
-          <select aria-label="Sort" value={f.sort} onChange={(e) => set('sort', e.target.value as Sort)} className={clsx(selectCls, 'col-span-2 lg:col-span-1')}>
-            {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
+
+        <div className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1" role="tablist" aria-label="Bounty stage">
+          {TABS.map((t) => {
+            const active = show === t.id
+            return (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={active}
+                onClick={() => setShow(t.id)}
+                className={clsx('relative min-h-[44px] shrink-0 rounded-full px-4 text-sm font-bold transition-colors', active ? 'text-ink' : 'text-white/75 hover:text-white')}
+              >
+                {active ? <motion.span layoutId="browse-tab" className="absolute inset-0 rounded-full bg-lime" transition={{ type: 'spring', stiffness: 420, damping: 32 }} /> : null}
+                <span className="relative flex items-center gap-1.5">
+                  {t.label}
+                  <span className={clsx('tnum rounded-full px-1.5 text-[11px]', active ? 'bg-ink/15' : 'bg-white/10')}>{counts[t.id]}</span>
+                </span>
+              </button>
+            )
+          })}
         </div>
-      </div>
 
-      <div className="no-scrollbar mt-5 flex items-center gap-1 overflow-x-auto border-b border-edge" role="tablist" aria-label="Stage">
-        {STAGES.map(([id, label]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={f.stage === id}
-            onClick={() => set('stage', id)}
-            className={clsx('btn -mb-px inline-flex min-h-[44px] shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm', f.stage === id ? 'border-lime text-white' : 'border-transparent text-mute hover:text-white')}
-          >
-            {label}
-            <span className="tnum text-xs text-mute">{counts[id]}</span>
-          </button>
-        ))}
-        {active ? (
-          <button onClick={clear} className="btn ml-auto inline-flex min-h-[44px] shrink-0 items-center gap-1 px-2 text-[13px] text-mute hover:text-white">
-            <X size={13} /> Clear filters
-          </button>
-        ) : null}
-      </div>
-
-      <div className="mt-5">
-        {isLoading ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => <BountyCardSkeleton key={i} />)}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="no-scrollbar flex gap-2 overflow-x-auto">
+            {(['All', ...CATEGORIES] as const).map((c) => {
+              const active = cat === c
+              return (
+                <button
+                  key={c}
+                  onClick={() => setCat(c)}
+                  aria-pressed={active}
+                  className={clsx('min-h-[40px] shrink-0 rounded-full px-4 text-sm font-bold transition active:scale-95', active ? 'text-ink' : 'bg-white/5 text-white/80 hover:bg-white/10')}
+                  style={active ? { background: c === 'All' ? '#C6FF3D' : colorway(c).chip } : undefined}
+                >
+                  {c}
+                </button>
+              )
+            })}
           </div>
-        ) : list.length === 0 ? (
-          <EmptyState title="No bounty matches these filters." action={active ? <Button variant="outline" onClick={clear}>Clear filters</Button> : <Button onClick={() => navigate(paths.create)}>Create bounty</Button>} />
-        ) : (
-          <>
-            <p className="tnum mb-3 text-xs text-mute">{list.length} {list.length === 1 ? 'bounty' : 'bounties'}</p>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {list.map((b, i) => <BountyCard key={b.id} bounty={b} index={i} />)}
-            </div>
-          </>
-        )}
+          <label className="flex shrink-0 items-center gap-2 text-sm text-mute">
+            Sort
+            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="min-h-[44px] rounded-xl border border-white/10 bg-ink px-3 font-bold text-white">
+              {SORTS.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </div>
+
+      {isLoading ? (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <BountyCardSkeleton key={i} />
+          ))}
+        </div>
+      ) : list.length === 0 ? (
+        <EmptyState
+          icon={SearchX}
+          title="No bounty matches those filters"
+          body="Switch the stage or category, or clear the search."
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button variant="outline" onClick={reset}>Clear filters</Button>
+              <Button icon={Plus} onClick={() => navigate(paths.create)}>Create a bounty</Button>
+            </div>
+          }
+        />
+      ) : (
+        <>
+          <p className="mb-4 text-sm text-mute"><b className="text-white">{list.length}</b> {list.length === 1 ? 'bounty' : 'bounties'}</p>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {list.map((b, i) => (
+              <BountyCard key={b.id} bounty={b} index={i} />
+            ))}
+          </div>
+        </>
+      )}
     </Page>
   )
 }
