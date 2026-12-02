@@ -95,6 +95,19 @@ export const escrowAbi = [
  },
  {
   "type": "function",
+  "name": "MAX_PAGE_SIZE",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "type": "function",
   "name": "MAX_PLACES",
   "inputs": [],
   "outputs": [
@@ -115,19 +128,6 @@ export const escrowAbi = [
     "name": "",
     "type": "uint16",
     "internalType": "uint16"
-   }
-  ],
-  "stateMutability": "view"
- },
- {
-  "type": "function",
-  "name": "MAX_TOTAL_ENTRIES",
-  "inputs": [],
-  "outputs": [
-   {
-    "name": "",
-    "type": "uint256",
-    "internalType": "uint256"
    }
   ],
   "stateMutability": "view"
@@ -304,6 +304,25 @@ export const escrowAbi = [
   ],
   "outputs": [],
   "stateMutability": "nonpayable"
+ },
+ {
+  "type": "function",
+  "name": "getActiveEntryIds",
+  "inputs": [
+   {
+    "name": "bountyId",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256[]",
+    "internalType": "uint256[]"
+   }
+  ],
+  "stateMutability": "view"
  },
  {
   "type": "function",
@@ -485,6 +504,67 @@ export const escrowAbi = [
   "outputs": [
    {
     "name": "result",
+    "type": "tuple[]",
+    "internalType": "struct GauntletEscrow.Entry[]",
+    "components": [
+     {
+      "name": "maker",
+      "type": "address",
+      "internalType": "address"
+     },
+     {
+      "name": "submittedAt",
+      "type": "uint64",
+      "internalType": "uint64"
+     },
+     {
+      "name": "score",
+      "type": "uint16",
+      "internalType": "uint16"
+     },
+     {
+      "name": "scored",
+      "type": "bool",
+      "internalType": "bool"
+     },
+     {
+      "name": "disqualified",
+      "type": "bool",
+      "internalType": "bool"
+     },
+     {
+      "name": "content",
+      "type": "string",
+      "internalType": "string"
+     }
+    ]
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "type": "function",
+  "name": "getEntriesPage",
+  "inputs": [
+   {
+    "name": "bountyId",
+    "type": "uint256",
+    "internalType": "uint256"
+   },
+   {
+    "name": "fromId",
+    "type": "uint256",
+    "internalType": "uint256"
+   },
+   {
+    "name": "limit",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "page",
     "type": "tuple[]",
     "internalType": "struct GauntletEscrow.Entry[]",
     "components": [

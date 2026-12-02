@@ -22,7 +22,7 @@ This is the **project memory** - what Arc Studio remembers about building this a
 
 ## Deployed contracts
 
-- GauntletEscrow (Arc Testnet): 0x63d3aca5fa9a2ca1d815a926088abb2687f33cc8. Address is read from `VITE_ESCROW_ADDRESS`. Constructor: USDC address, owner (platform deployer wallet). Platform fee is 0 bps at launch with no treasury set; `setFee` is owner only and requires a treasury address.
+- GauntletEscrow (Arc Testnet): 0xa3313bd9e50cf41e26207da8a64b3e8df3aa9f63. Address is read from `VITE_ESCROW_ADDRESS`. Constructor: USDC address, owner (platform deployer wallet). Platform fee is 0 bps at launch with no treasury set; `setFee` is owner only and requires a treasury address.
 - Known accepted risk: junk entries from many wallets can use up the 250-entry lifetime cap on a bounty (hosts can remove spam before the deadline).
 
 ## Key Files
@@ -50,3 +50,4 @@ This is the **project memory** - what Arc Studio remembers about building this a
 bun install
 bun run dev
 ```
+- Previous deployment (superseded, unused): 0x63d3aca5fa9a2ca1d815a926088abb2687f33cc8. The current contract adds slot-freeing removals (no lifetime cap), `getEntriesPage` and `getActiveEntryIds`. Tests: `forge test` (102 passing). The contract has no pause mechanism.

@@ -1,13 +1,20 @@
 {
-  "contractAddress": "0x63d3aca5fa9a2ca1d815a926088abb2687f33cc8",
+  "contractAddress": "0xa3313bd9e50cf41e26207da8a64b3e8df3aa9f63",
   "network": "ARC-TESTNET",
   "deployerWalletId": "3c2464b2-8369-52e2-a782-800bbeca5396",
   "contract_code_path": "/home/user/app/contracts/GauntletEscrow.sol",
   "contract_compiled_code_path": "/home/user/app/contracts/out/GauntletEscrow.sol/GauntletEscrow.json",
   "contract_network_and_links": {
-    "Arc Testnet": "https://explorer.testnet.arc.io/address/0x63d3aca5fa9a2ca1d815a926088abb2687f33cc8"
+    "Arc Testnet": "https://explorer.testnet.arc.io/address/0xa3313bd9e50cf41e26207da8a64b3e8df3aa9f63"
   },
   "contract_deployments": [
+    {
+      "chain": "Arc Testnet",
+      "address": "0xa3313bd9e50cf41e26207da8a64b3e8df3aa9f63",
+      "explorerUrl": "https://explorer.testnet.arc.io/address/0xa3313bd9e50cf41e26207da8a64b3e8df3aa9f63",
+      "txHash": "0x1e1c88a719e255acc2c346f58a64ab7ac01be8aa1ca7b2afdc9297e7d5211bc4",
+      "deployedAt": "2026-12-02T18:15:29.981Z"
+    },
     {
       "chain": "Arc Testnet",
       "address": "0x63d3aca5fa9a2ca1d815a926088abb2687f33cc8",
@@ -113,6 +120,19 @@
     },
     {
       "type": "function",
+      "name": "MAX_PAGE_SIZE",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
       "name": "MAX_PLACES",
       "inputs": [],
       "outputs": [
@@ -133,19 +153,6 @@
           "name": "",
           "type": "uint16",
           "internalType": "uint16"
-        }
-      ],
-      "stateMutability": "view"
-    },
-    {
-      "type": "function",
-      "name": "MAX_TOTAL_ENTRIES",
-      "inputs": [],
-      "outputs": [
-        {
-          "name": "",
-          "type": "uint256",
-          "internalType": "uint256"
         }
       ],
       "stateMutability": "view"
@@ -322,6 +329,25 @@
       ],
       "outputs": [],
       "stateMutability": "nonpayable"
+    },
+    {
+      "type": "function",
+      "name": "getActiveEntryIds",
+      "inputs": [
+        {
+          "name": "bountyId",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256[]",
+          "internalType": "uint256[]"
+        }
+      ],
+      "stateMutability": "view"
     },
     {
       "type": "function",
@@ -503,6 +529,67 @@
       "outputs": [
         {
           "name": "result",
+          "type": "tuple[]",
+          "internalType": "struct GauntletEscrow.Entry[]",
+          "components": [
+            {
+              "name": "maker",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "submittedAt",
+              "type": "uint64",
+              "internalType": "uint64"
+            },
+            {
+              "name": "score",
+              "type": "uint16",
+              "internalType": "uint16"
+            },
+            {
+              "name": "scored",
+              "type": "bool",
+              "internalType": "bool"
+            },
+            {
+              "name": "disqualified",
+              "type": "bool",
+              "internalType": "bool"
+            },
+            {
+              "name": "content",
+              "type": "string",
+              "internalType": "string"
+            }
+          ]
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
+      "name": "getEntriesPage",
+      "inputs": [
+        {
+          "name": "bountyId",
+          "type": "uint256",
+          "internalType": "uint256"
+        },
+        {
+          "name": "fromId",
+          "type": "uint256",
+          "internalType": "uint256"
+        },
+        {
+          "name": "limit",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "page",
           "type": "tuple[]",
           "internalType": "struct GauntletEscrow.Entry[]",
           "components": [

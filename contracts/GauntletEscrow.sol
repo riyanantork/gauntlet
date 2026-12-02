@@ -18,7 +18,7 @@ contract GauntletEscrow is Ownable2Step, ReentrancyGuard {
 
     uint256 public constant MAX_PLACES = 10;
     uint256 public constant MAX_ACTIVE_ENTRIES = 100;
-    uint256 public constant MAX_TOTAL_ENTRIES = 250;
+    uint256 public constant MAX_PAGE_SIZE = 50;
     uint256 public constant MAX_FEE_BPS = 500;
     uint256 public constant MIN_PRIZE = 1e6;
     uint256 public constant MIN_DURATION = 5 minutes;
@@ -72,6 +72,9 @@ contract GauntletEscrow is Ownable2Step, ReentrancyGuard {
 
     /// @notice USDC owed to each recipient following a failed outgoing payment.
     mapping(address => uint256) public pendingWithdrawals;
+
+    mapping(uint256 => uint256[]) private _activeIds;
+    mapping(uint256 => mapping(uint256 => uint256)) private _activePos;
 
     error ZeroAddress();
     error InvalidFee();
@@ -177,13 +180,13 @@ contract GauntletEscrow is Ownable2Step, ReentrancyGuard {
     }
 
     /// @notice Submit the caller's sole entry to an open bounty before its deadline; returns a one-based ID.
-    /// @dev At most 100 active and 250 total entries are allowed; disqualified makers cannot re-enter.
+    /// @dev At most 100 active entries are allowed; disqualified makers cannot re-enter.
     function submitEntry(uint256 bountyId, string calldata content) external nonReentrant returns (uint256 entryId) {
         Bounty storage bounty = _openBounty(bountyId);
         _requireBeforeDeadline(bounty);
         if (msg.sender == bounty.host) revert HostCannotEnter();
         if (_entryIdOf[bountyId][msg.sender] != 0) revert AlreadyEntered();
-        if (bounty.activeEntryCount >= MAX_ACTIVE_ENTRIES || bounty.entryCount >= MAX_TOTAL_ENTRIES) {
+        if (bounty.activeEntryCount >= MAX_ACTIVE_ENTRIES) {
             revert EntryLimitReached();
         }
         _validateContent(content);
@@ -191,6 +194,8 @@ contract GauntletEscrow is Ownable2Step, ReentrancyGuard {
         ++bounty.activeEntryCount;
         _entryIdOf[bountyId][msg.sender] = entryId;
         _entries[bountyId][entryId] = Entry(msg.sender, uint64(block.timestamp), 0, false, false, content);
+        _activeIds[bountyId].push(entryId);
+        _activePos[bountyId][entryId] = _activeIds[bountyId].length;
         emit EntrySubmitted(bountyId, entryId, msg.sender);
     }
 
@@ -219,6 +224,12 @@ contract GauntletEscrow is Ownable2Step, ReentrancyGuard {
         if (entry.disqualified) revert EntryIsDisqualified();
         entry.disqualified = true;
         --bounty.activeEntryCount;
+        uint256 position = _activePos[bountyId][entryId];
+        uint256 lastId = _activeIds[bountyId][_activeIds[bountyId].length - 1];
+        _activeIds[bountyId][position - 1] = lastId;
+        _activePos[bountyId][lastId] = position;
+        _activeIds[bountyId].pop();
+        delete _activePos[bountyId][entryId];
         emit EntryDisqualified(bountyId, entryId, entry.maker);
     }
 
@@ -251,23 +262,31 @@ contract GauntletEscrow is Ownable2Step, ReentrancyGuard {
         if (block.timestamp < bounty.deadline) revert DeadlineNotReached();
         uint256 required = _winnerCount(bounty);
         if (rankedEntryIds.length != required) revert InvalidWinnerCount();
-        bool[] memory selected = new bool[](uint256(bounty.entryCount) + 1);
         uint16 lowest = type(uint16).max;
         uint256 lastId;
         for (uint256 i; i < required; ++i) {
             uint256 entryId = rankedEntryIds[i];
             Entry storage entry = _entry(bountyId, bounty, entryId);
-            if (selected[entryId]) revert DuplicateWinner();
+            for (uint256 j; j < i; ++j) {
+                if (rankedEntryIds[j] == entryId) revert DuplicateWinner();
+            }
             if (entry.disqualified) revert InvalidWinner();
             if (entry.score > lowest || (entry.score == lowest && entryId < lastId)) revert InvalidRanking();
             lowest = entry.score;
             lastId = entryId;
-            selected[entryId] = true;
         }
         if (required != 0) {
-            for (uint256 entryId = 1; entryId <= bounty.entryCount; ++entryId) {
+            for (uint256 i; i < _activeIds[bountyId].length; ++i) {
+                uint256 entryId = _activeIds[bountyId][i];
                 Entry storage entry = _entries[bountyId][entryId];
-                if (!selected[entryId] && !entry.disqualified
+                bool selected;
+                for (uint256 j; j < required; ++j) {
+                    if (rankedEntryIds[j] == entryId) {
+                        selected = true;
+                        break;
+                    }
+                }
+                if (!selected && !entry.disqualified
                     && (entry.score > lowest || (entry.score == lowest && entryId < lastId))) {
                     revert HigherScoreOmitted();
                 }
@@ -283,20 +302,27 @@ contract GauntletEscrow is Ownable2Step, ReentrancyGuard {
         if (block.timestamp < uint256(bounty.deadline) + JUDGING_GRACE) revert GraceNotElapsed();
         uint256 count = _winnerCount(bounty);
         uint256[] memory winners = new uint256[](count);
-        bool[] memory selected = new bool[](uint256(bounty.entryCount) + 1);
         for (uint256 rank; rank < count; ++rank) {
             uint256 bestId;
             uint16 bestScore;
-            // Ascending IDs and strict improvement make equal scores favor the lower ID.
-            for (uint256 entryId = 1; entryId <= bounty.entryCount; ++entryId) {
+            // Active IDs are unordered; explicitly favor the lower ID on equal scores.
+            for (uint256 i; i < _activeIds[bountyId].length; ++i) {
+                uint256 entryId = _activeIds[bountyId][i];
                 Entry storage entry = _entries[bountyId][entryId];
-                if (!selected[entryId] && !entry.disqualified && (bestId == 0 || entry.score > bestScore)) {
+                bool selected;
+                for (uint256 j; j < rank; ++j) {
+                    if (winners[j] == entryId) {
+                        selected = true;
+                        break;
+                    }
+                }
+                if (!selected && !entry.disqualified && (bestId == 0 || entry.score > bestScore
+                    || (entry.score == bestScore && entryId < bestId))) {
                     bestId = entryId;
                     bestScore = entry.score;
                 }
             }
             winners[rank] = bestId;
-            selected[bestId] = true;
         }
         _settle(bountyId, bounty, winners, count == 0 ? Status.Refunded : Status.Finalized);
     }
@@ -342,10 +368,33 @@ contract GauntletEscrow is Ownable2Step, ReentrancyGuard {
     }
 
     /// @notice Return all entries including disqualified flags; array index i corresponds to entry ID i + 1.
+    /// @dev Unbounded for bounties with a long removal history; clients should prefer getEntriesPage.
     function getEntries(uint256 bountyId) external view returns (Entry[] memory result) {
         Bounty storage bounty = _bounty(bountyId);
         result = new Entry[](bounty.entryCount);
         for (uint256 i; i < result.length; ++i) result[i] = _entries[bountyId][i + 1];
+    }
+
+    /// @notice Return a bounded page of entries; array index i corresponds to entry ID fromId + i.
+    /// @dev Requires an existing bounty (UnknownBounty) and fromId >= 1 (InvalidFromId).
+    /// Returns at most min(limit, MAX_PAGE_SIZE, entryCount - fromId + 1) entries.
+    /// Returns an empty array if fromId exceeds entryCount or limit is zero.
+    function getEntriesPage(uint256 bountyId, uint256 fromId, uint256 limit)
+        external view returns (Entry[] memory page)
+    {
+        Bounty storage bounty = _bounty(bountyId);
+        if (fromId == 0) revert InvalidFromId();
+        if (fromId > bounty.entryCount || limit == 0) return new Entry[](0);
+        uint256 count = Math.min(Math.min(limit, MAX_PAGE_SIZE), uint256(bounty.entryCount) - fromId + 1);
+        page = new Entry[](count);
+        for (uint256 i; i < count; ++i) page[i] = _entries[bountyId][fromId + i];
+    }
+
+    /// @notice Return a copy of the existing bounty's active entry IDs, bounded by MAX_ACTIVE_ENTRIES.
+    /// @dev Reverts with UnknownBounty for an unknown bounty. Order is not guaranteed to be ascending.
+    function getActiveEntryIds(uint256 bountyId) external view returns (uint256[] memory) {
+        _bounty(bountyId);
+        return _activeIds[bountyId];
     }
 
     /// @notice Return a maker's entry ID, or zero if the maker has not entered (including unknown bounty IDs).
