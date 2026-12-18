@@ -151,6 +151,28 @@ export function useBounty(id: string | undefined) {
   return { bounty, isLoading: !sample && q.isLoading, notFound: !sample && !q.isLoading && !q.data, refetch: q.refetch }
 }
 
+/** The transaction that funded a bounty: the BountyCreated log in the block it was created. Sample bounties have none. */
+export function useFundingTx(bounty: Pick<Bounty, 'id' | 'source' | 'createdBlock'> | undefined) {
+  const client = useChainClient()
+  const block = bounty?.source === 'chain' ? bounty.createdBlock : undefined
+  const q = useQuery({
+    queryKey: ['funding-tx', bounty?.id, block],
+    enabled: !!client && block !== undefined,
+    staleTime: Infinity,
+    queryFn: async (): Promise<string | null> => {
+      const logs = await client!.getLogs({
+        address: ESCROW_ADDRESS,
+        event: getAbiItem({ abi: escrowAbi, name: 'BountyCreated' }),
+        args: { id: BigInt(bounty!.id) },
+        fromBlock: BigInt(block!),
+        toBlock: BigInt(block!),
+      })
+      return logs[0]?.transactionHash ?? null
+    },
+  })
+  return q.data ?? null
+}
+
 const PREVIEW_KEY = (id: string) => `gauntlet.preview.${id}`
 
 export function loadPreview(id: string): Entry[] {

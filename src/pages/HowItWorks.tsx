@@ -18,7 +18,7 @@ const FAQ = [
   { q: 'How are ties and rankings decided?', a: 'Highest score first. If two entries tie, the earlier entry ranks higher.' },
   { q: 'Can a host remove entries?', a: 'Only before the deadline, and only to clear spam. Removed entries are listed openly on the bounty page.' },
   { q: 'Do makers pay to enter?', a: 'No. Entering is free apart from the network fee, paid in USDC.' },
-  { q: 'Which bounties are held by the contract?', a: 'Every bounty created through Create a Bounty is funded into the escrow contract and shows an Escrowed onchain badge. The featured bounties you see on the home page are curated examples from the Gauntlet team, and entries on them are stored on your device only.' },
+  { q: 'Which bounties are held by the contract?', a: 'Every bounty created through Create a Bounty is funded into the escrow contract and shows a green Pool funded badge that links to its funding transaction. Bounties marked Sample bounty in yellow are curated examples from the Gauntlet team, and entries on them are stored on your device only.' },
 ]
 
 export default function HowItWorks() {

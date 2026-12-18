@@ -4,6 +4,7 @@ pragma solidity ^0.8.20;
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
@@ -13,7 +14,8 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 /// @dev Intended compiler: Solidity 0.8.28, Cancun, OpenZeppelin Contracts 5.6.1.
 /// The constructor token must be the trusted, exact-transfer USDC deployment; no token address is hardcoded.
 /// Fees are charged on top at creation and are not refundable. Scores remain editable until settlement.
-contract GauntletEscrow is Ownable2Step, ReentrancyGuard {
+/// Pausing only blocks new bounties and new entries; existing bounty operations and payouts remain available.
+contract GauntletEscrow is Ownable2Step, ReentrancyGuard, Pausable {
     using SafeERC20 for IERC20;
 
     uint256 public constant MAX_PLACES = 10;
@@ -103,10 +105,12 @@ contract GauntletEscrow is Ownable2Step, ReentrancyGuard {
     error InvalidWinner();
     error InvalidRanking();
     error HigherScoreOmitted();
+    /// @notice The bounty still has active entries and cannot be cancelled.
     error HasEntries();
     error NothingToClaim();
     error BlockNumberOverflow();
     error InvalidFromId();
+    error RenounceDisabled();
 
     event BountyCreated(
         uint256 indexed id, address indexed host, uint256 prize, uint256 fee, uint8 places, uint64 deadline
@@ -133,6 +137,22 @@ contract GauntletEscrow is Ownable2Step, ReentrancyGuard {
         _usdc = IERC20(usdc_);
     }
 
+    /// @notice Renouncing ownership is disabled; ownership can only move via the two-step transfer.
+    /// @dev Always reverts with RenounceDisabled for the owner; preserves onlyOwner authorization.
+    function renounceOwnership() public override onlyOwner {
+        revert RenounceDisabled();
+    }
+
+    /// @notice Pause new bounty creation and new entry submissions; only the owner may call.
+    function pause() external onlyOwner {
+        _pause();
+    }
+
+    /// @notice Resume new bounty creation and new entry submissions; only the owner may call.
+    function unpause() external onlyOwner {
+        _unpause();
+    }
+
     /// @notice Configure fees for future bounties only; a positive fee requires a nonzero treasury.
     function setFee(uint16 bps, address treasury_) external onlyOwner nonReentrant {
         if (bps > MAX_FEE_BPS) revert InvalidFee();
@@ -145,7 +165,7 @@ contract GauntletEscrow is Ownable2Step, ReentrancyGuard {
     /// @notice Create a bounty, escrow its prize, and immediately transfer its additional fee to treasury.
     /// @dev Metadata is opaque frontend JSON, validated for byte length only. IDs begin at one.
     function createBounty(string calldata metadata, uint256 prize, uint16[] calldata payoutBps, uint64 deadline)
-        external nonReentrant returns (uint256 id)
+        external whenNotPaused nonReentrant returns (uint256 id)
     {
         uint256 places = payoutBps.length;
         if (places == 0 || places > MAX_PLACES) revert InvalidPlaces();
@@ -181,7 +201,7 @@ contract GauntletEscrow is Ownable2Step, ReentrancyGuard {
 
     /// @notice Submit the caller's sole entry to an open bounty before its deadline; returns a one-based ID.
     /// @dev At most 100 active entries are allowed; disqualified makers cannot re-enter.
-    function submitEntry(uint256 bountyId, string calldata content) external nonReentrant returns (uint256 entryId) {
+    function submitEntry(uint256 bountyId, string calldata content) external whenNotPaused nonReentrant returns (uint256 entryId) {
         Bounty storage bounty = _openBounty(bountyId);
         _requireBeforeDeadline(bounty);
         if (msg.sender == bounty.host) revert HostCannotEnter();
@@ -327,10 +347,11 @@ contract GauntletEscrow is Ownable2Step, ReentrancyGuard {
         _settle(bountyId, bounty, winners, count == 0 ? Status.Refunded : Status.Finalized);
     }
 
-    /// @notice Let the host cancel an open bounty with no entries, refunding only the prize, never the creation fee.
+    /// @notice Let the host cancel an open bounty with no active entries, refunding only the prize, never the creation fee.
+    /// @dev Cancellation is allowed when every previously submitted entry has been disqualified.
     function cancelBounty(uint256 bountyId) external onlyHost(bountyId) nonReentrant {
         Bounty storage bounty = _openBounty(bountyId);
-        if (bounty.entryCount != 0) revert HasEntries();
+        if (bounty.activeEntryCount != 0) revert HasEntries();
         bounty.status = Status.Cancelled;
         bounty.settledBlock = _blockNumber();
         emit BountyCancelled(bountyId);

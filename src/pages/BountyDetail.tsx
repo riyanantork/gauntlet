@@ -133,7 +133,7 @@ export default function BountyDetail({ id }: { id: string }) {
         <div className="relative grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-end">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink" style={{ background: cw.chip }}>
+              <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink" style={{ background: cw.chip, color: cw.chipInk }}>
                 <Icon size={13} strokeWidth={2.6} /> {bounty.category}
               </span>
               <PhasePill phase={phase} />

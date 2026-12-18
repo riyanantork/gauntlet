@@ -68,7 +68,7 @@ export function BountyCard({ bounty, index = 0 }: { bounty: Bounty; index?: numb
           <PosterArt category={bounty.category} seed={bounty.id} />
           <Icon size={150} strokeWidth={1.2} className="absolute -right-6 -top-4 rotate-12 opacity-[0.16] transition-transform duration-500 group-hover:rotate-[20deg] group-hover:scale-110" />
           <div className="relative flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-ink" style={{ background: cw.chip }}>
+            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-ink" style={{ background: cw.chip, color: cw.chipInk }}>
               <Icon size={13} strokeWidth={2.6} />
               {bounty.category}
             </span>

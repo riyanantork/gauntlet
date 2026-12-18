@@ -127,7 +127,7 @@ export default function Browse() {
                   onClick={() => setCat(c)}
                   aria-pressed={active}
                   className={clsx('min-h-[40px] shrink-0 rounded-full px-4 text-sm font-bold transition active:scale-95', active ? 'text-ink' : 'bg-white/5 text-white/80 hover:bg-white/10')}
-                  style={active ? { background: c === 'All' ? '#C6FF3D' : colorway(c).chip } : undefined}
+                  style={active ? { background: c === 'All' ? '#C6FF3D' : colorway(c).chip, color: c === 'All' ? '#0B0A12' : colorway(c).chipInk } : undefined}
                 >
                   {c}
                 </button>

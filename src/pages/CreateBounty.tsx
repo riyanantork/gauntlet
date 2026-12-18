@@ -210,7 +210,7 @@ export default function CreateBounty() {
                     const Icon = colorway(c).icon
                     const active = category === c
                     return (
-                      <button key={c} onClick={() => setCategory(c)} aria-pressed={active} className={clsx('inline-flex min-h-[44px] items-center gap-2 rounded-2xl px-4 text-sm font-bold', active ? 'text-ink' : 'bg-white/5')} style={active ? { background: colorway(c).chip } : undefined}>
+                      <button key={c} onClick={() => setCategory(c)} aria-pressed={active} className={clsx('inline-flex min-h-[44px] items-center gap-2 rounded-2xl px-4 text-sm font-bold', active ? 'text-ink' : 'bg-white/5')} style={active ? { background: colorway(c).chip, color: colorway(c).chipInk } : undefined}>
                         <Icon size={16} /> {c}
                       </button>
                     )

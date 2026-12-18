@@ -710,6 +710,26 @@ export const escrowAbi = [
  },
  {
   "type": "function",
+  "name": "pause",
+  "inputs": [],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "type": "function",
+  "name": "paused",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "bool",
+    "internalType": "bool"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "type": "function",
   "name": "pendingOwner",
   "inputs": [],
   "outputs": [
@@ -873,6 +893,13 @@ export const escrowAbi = [
    }
   ],
   "stateMutability": "view"
+ },
+ {
+  "type": "function",
+  "name": "unpause",
+  "inputs": [],
+  "outputs": [],
+  "stateMutability": "nonpayable"
  },
  {
   "type": "function",
@@ -1164,6 +1191,19 @@ export const escrowAbi = [
  },
  {
   "type": "event",
+  "name": "Paused",
+  "inputs": [
+   {
+    "name": "account",
+    "type": "address",
+    "indexed": false,
+    "internalType": "address"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "type": "event",
   "name": "PayoutDeferred",
   "inputs": [
    {
@@ -1219,6 +1259,19 @@ export const escrowAbi = [
   "anonymous": false
  },
  {
+  "type": "event",
+  "name": "Unpaused",
+  "inputs": [
+   {
+    "name": "account",
+    "type": "address",
+    "indexed": false,
+    "internalType": "address"
+   }
+  ],
+  "anonymous": false
+ },
+ {
   "type": "error",
   "name": "AlreadyEntered",
   "inputs": []
@@ -1250,12 +1303,22 @@ export const escrowAbi = [
  },
  {
   "type": "error",
+  "name": "EnforcedPause",
+  "inputs": []
+ },
+ {
+  "type": "error",
   "name": "EntryIsDisqualified",
   "inputs": []
  },
  {
   "type": "error",
   "name": "EntryLimitReached",
+  "inputs": []
+ },
+ {
+  "type": "error",
+  "name": "ExpectedPause",
   "inputs": []
  },
  {
@@ -1383,6 +1446,11 @@ export const escrowAbi = [
  {
   "type": "error",
   "name": "ReentrancyGuardReentrantCall",
+  "inputs": []
+ },
+ {
+  "type": "error",
+  "name": "RenounceDisabled",
   "inputs": []
  },
  {

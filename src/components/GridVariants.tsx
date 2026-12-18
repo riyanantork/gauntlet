@@ -35,7 +35,7 @@ export function UrgentCard({ bounty, index }: { bounty: Bounty; index: number })
         <Countdown deadline={bounty.deadline} variant="boxes" className="w-full" />
       </div>
       <div className="min-w-0 pl-2 md:pl-0">
-        <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-ink" style={{ background: cw.chip }}>
+        <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-ink" style={{ background: cw.chip, color: cw.chipInk }}>
           <Icon size={12} strokeWidth={2.6} /> {bounty.category}
         </span>
         <h3 className="mt-2 break-words font-display text-xl font-bold leading-tight">

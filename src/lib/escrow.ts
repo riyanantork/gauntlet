@@ -128,6 +128,7 @@ export function mapBounty(id: number, raw: RawBounty, now = Date.now()): Bounty 
     entryCount: raw.activeEntryCount,
     status,
     settledBlock: Number(raw.settledBlock) || undefined,
+    createdBlock: Number(raw.createdBlock) || undefined,
   }
 }
 
@@ -182,7 +183,8 @@ const ERROR_COPY: Record<string, string> = {
   InvalidScore: 'Scores must be between 0 and 100.',
   InvalidRanking: 'The ranking does not match the scores. Refresh and try again.',
   HigherScoreOmitted: 'A higher scoring entry is missing from the ranking.',
-  HasEntries: 'A bounty with entries cannot be cancelled.',
+  HasEntries: 'A bounty with active entries cannot be cancelled. Remove them first.',
+  EnforcedPause: 'New bounties and entries are paused for now. Try again soon.',
   NothingToClaim: 'There is nothing to claim right now.',
 }
 

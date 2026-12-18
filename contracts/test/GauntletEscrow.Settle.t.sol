@@ -47,13 +47,17 @@ contract GauntletEscrowSettleTest is GauntletEscrowTestBase {
         assertEq(_bal(address(esc)), PRIZE);
     }
 
-    function test_P6_CancelRevertsHasEntriesEvenAfterDisqualification() public {
+    /// Updated for new behavior: cancel only reverts when activeEntryCount != 0, so cancelling after the
+    /// sole entry was disqualified now SUCCEEDS (previously reverted HasEntries because entryCount != 0).
+    function test_P6_CancelSucceedsAfterSoleEntryDisqualified() public {
+        uint256 pre = _bal(host);
         uint256 id = _create3();
         uint256 e = _enter(id, m1);
         _dq(id, e);
-        vm.expectRevert(GauntletEscrow.HasEntries.selector);
         vm.prank(host);
         esc.cancelBounty(id);
+        assertEq(_bal(host), pre);
+        assertEq(uint8(esc.getBounty(id).status), uint8(GauntletEscrow.Status.Cancelled));
     }
 
     function test_P6_CancelNonHostReverts() public {

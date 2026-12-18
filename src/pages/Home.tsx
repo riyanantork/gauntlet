@@ -10,6 +10,7 @@ import { Button, EmptyState, SectionHeader, Skeleton } from '@/components/ui'
 import { useAppData } from '@/hooks/appDataContext'
 import { useNow } from '@/hooks/data'
 import { colorway } from '@/lib/categories'
+import { shortAddr } from '@/lib/format'
 import { addrUrl, ESCROW_ADDRESS } from '@/lib/escrow'
 import { acceptsEntries, phaseOf } from '@/lib/lifecycle'
 import { Link, navigate, paths } from '@/lib/router'
@@ -39,7 +40,7 @@ function HeroStack({ items }: { items: Bounty[] }) {
               style={{ background: `linear-gradient(135deg, ${cw.from}, ${cw.to})`, color: cw.ink, animationDelay: `${i * 0.6}s` }}
             >
               <Icon size={110} strokeWidth={1.2} className="absolute -right-4 -top-3 rotate-12 opacity-20" />
-              <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink" style={{ background: cw.chip }}>
+              <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink" style={{ background: cw.chip, color: cw.chipInk }}>
                 {b.category}
               </span>
               <div className="mt-8 text-[10px] font-bold uppercase tracking-[0.18em] opacity-80">Prize pool</div>
@@ -127,6 +128,42 @@ function OnchainStats() {
   )
 }
 
+/** Three live facts read from the escrow contract. Nothing here is a sample number. */
+function FundingStrip() {
+  const { stats, isLoading, isError } = useAppData()
+  const live = !isLoading && !isError
+  return (
+    <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-6">
+      <div className="grid overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] sm:grid-cols-3 sm:divide-x sm:divide-white/10" aria-label="Funding status">
+        <div className="p-5">
+          <div className="text-xs font-bold uppercase tracking-widest text-mute">Contract status</div>
+          {isLoading ? (
+            <Skeleton className="mt-3 h-6 w-56" />
+          ) : (
+            <a href={addrUrl(ESCROW_ADDRESS)} target="_blank" rel="noopener noreferrer" className="group mt-3 block min-h-[44px]">
+              <span className="flex items-center gap-2 font-display text-lg font-bold leading-tight">
+                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${live ? 'animate-pulseDot bg-lime' : 'bg-sun'}`} />
+                {live ? 'Escrow contract live on Arc Testnet' : 'Escrow contract not responding'}
+              </span>
+              <span className="mt-1 inline-flex items-center gap-1 text-xs text-mute group-hover:text-white">
+                {shortAddr(ESCROW_ADDRESS)} <ExternalLink size={11} />
+              </span>
+            </a>
+          )}
+        </div>
+        <div className="border-t border-white/10 p-5 sm:border-t-0">
+          <div className="text-xs font-bold uppercase tracking-widest text-mute">Bounties funded onchain</div>
+          {isLoading ? <Skeleton className="mt-3 h-9 w-16" /> : <div className="score-num mt-2 text-4xl">{stats.hosted.toLocaleString('en-US')}</div>}
+        </div>
+        <div className="border-t border-white/10 p-5 sm:border-t-0">
+          <div className="text-xs font-bold uppercase tracking-widest text-mute">USDC currently in escrow</div>
+          {isLoading ? <Skeleton className="mt-3 h-9 w-28" /> : <Prize amount={stats.escrowed} size="md" count className="mt-2 text-4xl" />}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Loading({ n, variant }: { n: number; variant: 'grid' | 'rows' }) {
   if (variant === 'rows')
     return <div className="space-y-3">{Array.from({ length: n }).map((_, i) => <Skeleton key={i} className="h-28 !rounded-3xl" />)}</div>
@@ -193,6 +230,7 @@ export default function Home() {
           <HeroStack items={heroItems} />
         </div>
         <FeaturedStrip items={heroItems.slice(0, 4)} />
+        <FundingStrip />
         <Ticker wins={wins} />
         <div className="pt-8">
           <OnchainStats />

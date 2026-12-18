@@ -53,6 +53,7 @@ export interface Bounty {
   entryCount: number
   status: BountyStatus
   settledBlock?: number
+  createdBlock?: number
   /** showcase results carry their payouts inline; onchain ones are fetched */
   payouts?: PayoutRecord[]
   /** showcase entries ship inline; onchain ones are fetched */
